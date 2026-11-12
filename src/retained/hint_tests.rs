@@ -8,6 +8,147 @@ use worldrunner::{
 
 const CAPTURE: &str = "6k1/8/8/8/8/8/q7/R5K1 w - - 0 1";
 
+fn assert_no_squares(text: &str) {
+    for file in b'a'..=b'h' {
+        for rank in 1..=8 {
+            let square = format!("{}{rank}", char::from(file));
+            assert!(!text.contains(&square), "early coordinate {square}: {text}");
+        }
+    }
+}
+
+#[test]
+fn hint_fifty_move_claim_is_advice_without_a_move() {
+    let (mut driver, mut host) = setup("4k3/8/8/8/8/8/8/R3K3 w - - 100 80");
+    check_claim_hint(&mut driver, &mut host, "fifty-move rule");
+}
+
+#[test]
+fn hint_threefold_claim_is_advice_without_a_move() {
+    let (mut driver, mut host) = setup(crate::rules::INITIAL_FEN);
+    for _ in 0..2 {
+        for mv in ["g1f3", "g8f6", "f3g1", "f6g8"] {
+            driver.play_uci(mv).unwrap();
+        }
+    }
+    assert!(driver.computer_game().is_none());
+    check_claim_hint(&mut driver, &mut host, "threefold repetition");
+}
+
+fn check_claim_hint(driver: &mut BoardDriver, host: &mut RetainedHost, reason: &str) {
+    let before = driver.board().unwrap().game().clone();
+    for attempt in 0..4 {
+        press_hint(driver);
+        finish_hint(driver, host);
+        let expected = format!("Hint: You can claim a draw by {reason}.");
+        assert_eq!(driver.panel_text(), expected);
+        assert_eq!(driver.status_text(), expected);
+        let update = driver.semantic_update().unwrap().unwrap();
+        if attempt == 0 {
+            assert_eq!(update.announcements.len(), 1);
+            assert_eq!(update.announcements[0].text, expected);
+        } else {
+            assert!(
+                update.announcements.is_empty(),
+                "unchanged advice is deduplicated"
+            );
+        }
+        assert_no_squares(driver.panel_text());
+        assert!(driver.board_annotations().is_empty());
+        assert!(driver.claim_available());
+        assert_eq!(driver.board().unwrap().game(), &before);
+        assert!(driver.hint_available());
+    }
+    driver.restart().unwrap();
+    assert!(driver.panel_text().is_empty());
+    assert!(!driver.status_text().contains("Hint:"));
+}
+
+#[test]
+fn hint_no_completed_iteration_is_limited_advice_without_a_move() {
+    // Counter exhaustion prevents any root from completing a search iteration.
+    let (mut driver, mut host) = setup("4k3/8/8/8/8/8/8/R3K3 b - - 0 4294967295");
+    let before = driver.board().unwrap().game().clone();
+    for _ in 0..4 {
+        press_hint(&mut driver);
+        finish_hint(&mut driver, &mut host);
+        assert!(driver.panel_text().contains("completed no iteration"));
+        assert!(driver.panel_text().contains("within its limits"));
+        assert!(driver.panel_text().contains("depth 0"));
+        assert!(driver.panel_text().contains("not a proof"));
+        assert!(!driver.panel_text().contains("prefers"));
+        assert_no_squares(driver.panel_text());
+        assert!(driver.board_annotations().is_empty());
+        assert_eq!(driver.status_text(), driver.panel_text());
+        assert_eq!(driver.board().unwrap().game(), &before);
+    }
+}
+
+fn hold_worker(driver: &BoardDriver) -> std::sync::mpsc::Sender<()> {
+    use super::computer::Reply;
+    use std::sync::mpsc;
+    let (started, running) = mpsc::channel();
+    let (release, blocked) = mpsc::channel();
+    driver
+        .play_queue()
+        .unwrap()
+        .submit(move |_| {
+            started.send(()).unwrap();
+            let _ = blocked.recv();
+            Reply::Move {
+                generation: 0,
+                chess_move: None,
+            }
+        })
+        .unwrap();
+    running.recv().unwrap();
+    release
+}
+
+#[test]
+fn hint_retries_cancelled_queue_backpressure_then_computer_replies() {
+    use super::computer::Reply;
+    let (mut driver, mut host) = setup(CAPTURE);
+    driver
+        .set_computer(ComputerGame::new(Side::Ivory, 1, 42).unwrap())
+        .unwrap();
+    driver.ensure_play_queue(&mut host).unwrap();
+    let release = hold_worker(&driver);
+    let queue = driver.play_queue().unwrap();
+    let cancelled = queue
+        .submit(|_| -> Reply { panic!("cancelled queued work ran") })
+        .unwrap();
+    assert!(queue.cancel(&cancelled));
+    press_hint(&mut driver);
+    for _ in 0..3 {
+        driver
+            .advance_hint(&mut host)
+            .expect("Full must wait for admission");
+        assert_eq!(driver.status_text(), "Analysing a hint.");
+        assert!(!driver.hint_available());
+        assert!(driver.panel_text().is_empty());
+    }
+    release.send(()).unwrap();
+    while driver.panel_text().is_empty() {
+        driver.drain_computer().unwrap();
+        driver.advance_hint(&mut host).unwrap();
+        std::thread::yield_now();
+    }
+    assert_eq!(driver.panel_text(), "Hint: Look for a capture.");
+    assert!(driver.board_annotations().is_empty());
+    press_hint(&mut driver);
+    assert_eq!(driver.panel_text(), "Hint: Consider the rook.");
+    driver.play_uci("a1a2").unwrap();
+    while driver.board().unwrap().game().side_to_move() == Side::Onyx {
+        driver.advance_computer(&mut host);
+        driver.drain_computer().unwrap();
+        std::thread::yield_now();
+    }
+    assert_eq!(driver.board().unwrap().game().repetition_history().len(), 3);
+    assert!(driver.panel_text().is_empty());
+    assert!(!driver.status_text().contains("error"));
+}
+
 fn setup(fen: &str) -> (BoardDriver, RetainedHost) {
     let board = RetainedBoard::new(ChessState::from_fen(fen).unwrap(), 42).unwrap();
     let options = viewer_options(board.scene(), CameraPreset::Overhead, [800, 600]);
@@ -156,14 +297,25 @@ fn hint_unavailable_during_computer_turn_and_after_game_over() {
 #[test]
 fn hint_live_status_announces_each_level_without_early_coordinates() {
     let (mut driver, mut host) = setup(CAPTURE);
-    for expected in [
+    for (level, expected) in [
         "Hint: Look for a capture.",
-        "Hint: rook on a1.",
+        "Hint: Consider the rook.",
         "Hint: Try a1 to a2.",
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         press_hint(&mut driver);
         finish_hint(&mut driver, &mut host);
         let update = driver.semantic_update().unwrap().unwrap();
+        if level < 2 {
+            assert_no_squares(driver.panel_text());
+            assert_no_squares(&driver.status_text());
+            for announcement in &update.announcements {
+                assert_no_squares(&announcement.text);
+            }
+        }
+        assert_eq!(driver.panel_text(), expected);
         assert_eq!(
             update
                 .announcements

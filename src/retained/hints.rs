@@ -1,7 +1,7 @@
 use super::{BoardDriver, Screen, computer::Reply};
 use crate::{
     rules::{ChessState, LegalMove, MoveError},
-    search::{Limits, Search},
+    search::{Analysis, Limits, Search},
     teaching::{Budget, FactKind, explain_move},
 };
 use worldrunner::{
@@ -24,8 +24,6 @@ pub(super) enum HintError {
     Worker(#[from] WorkFailure),
     #[error(transparent)]
     Move(#[from] MoveError),
-    #[error("hint search completed no iteration")]
-    Unsearched,
     #[error("hint search returned no move")]
     MissingMove,
     #[error("hint search returned an illegal move")]
@@ -52,7 +50,7 @@ enum Pending {
     },
 }
 pub(super) struct Suggestion {
-    chess_move: LegalMove,
+    chess_move: Option<LegalMove>,
     text: String,
 }
 impl Suggestion {
@@ -65,9 +63,35 @@ impl Suggestion {
             },
             cancelled,
         );
-        if analysis.completed_depth == 0 {
-            return Err(HintError::Unsearched);
+        Self::describe(state, &analysis)
+    }
+    fn describe(state: &ChessState, analysis: &Analysis) -> Result<Self, HintError> {
+        let claims = state.draw_claims();
+        let reason = if claims.threefold {
+            Some("threefold repetition")
+        } else if claims.fifty_move {
+            Some("fifty-move rule")
+        } else {
+            None
+        };
+        if let Some(reason) = reason {
+            return Ok(Self {
+                chess_move: None,
+                text: format!("You can claim a draw by {reason}."),
+            });
         }
+        if analysis.completed_depth == 0 {
+            return Ok(Self {
+                chess_move: None,
+                text: format!(
+                    "The search completed no iteration within its limits: depth 0, {} nodes. No move suggestion is available. This is not a proof of a tactical advantage.",
+                    analysis.nodes
+                ),
+            });
+        }
+        Self::for_move(state, analysis)
+    }
+    fn for_move(state: &ChessState, analysis: &Analysis) -> Result<Self, HintError> {
         let chess_move = analysis.pv.first().copied().ok_or(HintError::MissingMove)?;
         let explanation = explain_move(
             state,
@@ -90,7 +114,10 @@ impl Suggestion {
             "The search prefers a move within its limits: depth {}, {} nodes. This is not a proof of a tactical advantage.",
             analysis.completed_depth, analysis.nodes
         ));
-        Ok(Self { chess_move, text })
+        Ok(Self {
+            chess_move: Some(chess_move),
+            text,
+        })
     }
 }
 impl BoardDriver {
@@ -144,14 +171,18 @@ impl BoardDriver {
         self.ensure_play_queue(host)?;
         let state = self.board.as_ref().expect("hint board").game().clone();
         let generation = self.hints.generation;
-        let ticket = self
+        let submitted = self
             .play_queue()
             .expect("initialized queue")
             .submit(move |cancel| Reply::Hint {
                 generation,
                 result: Suggestion::analyze(&state, &|| cancel.is_cancelled()),
-            })?;
-        self.hints.pending = Some(Pending::Searching { ticket, generation });
+            });
+        match submitted {
+            Ok(ticket) => self.hints.pending = Some(Pending::Searching { ticket, generation }),
+            Err(WorkSubmitError::Full) => {}
+            Err(error) => return Err(error.into()),
+        }
         Ok(())
     }
     pub(super) fn hint_completion(&self, completion: &WorkCompletion<Reply>) -> bool {
@@ -173,13 +204,14 @@ impl BoardDriver {
             return Ok(());
         }
         let suggestion = result?;
-        if !self
-            .board
-            .as_ref()
-            .expect("hint board")
-            .game()
-            .legal_moves()
-            .contains(&suggestion.chess_move)
+        if let Some(chess_move) = suggestion.chess_move
+            && !self
+                .board
+                .as_ref()
+                .expect("hint board")
+                .game()
+                .legal_moves()
+                .contains(&chess_move)
         {
             return Err(HintError::IllegalMove);
         }
@@ -189,7 +221,11 @@ impl BoardDriver {
     }
     fn show_hint(&mut self) {
         let suggestion = self.hints.suggestion.as_ref().expect("analysed hint");
-        let mv = suggestion.chess_move;
+        let Some(mv) = suggestion.chess_move else {
+            self.hints.level = 0;
+            self.publish_hint(format!("Hint: {}", suggestion.text));
+            return;
+        };
         let from = super::announcements::square_name(mv.from());
         let text = match self.hints.level {
             1 => format!("Hint: {}", suggestion.text),
@@ -202,7 +238,7 @@ impl BoardDriver {
                     .piece_at(mv.from())
                     .expect("hint mover");
                 format!(
-                    "Hint: {} on {from}.",
+                    "Hint: Consider the {}.",
                     super::announcements::piece_name(kind)
                 )
             }
@@ -211,6 +247,9 @@ impl BoardDriver {
                 super::announcements::square_name(mv.to())
             ),
         };
+        self.publish_hint(text);
+    }
+    fn publish_hint(&mut self, text: String) {
         let training = self.training.as_mut().expect("configured teaching UI");
         training.panel.clone_from(&text);
         training.emphasis.clear();
@@ -227,7 +266,9 @@ impl BoardDriver {
         }
     }
     pub(super) fn hint_annotations(&self) -> Option<Vec<Annotation>> {
-        let mv = self.hints.suggestion.as_ref()?.chess_move;
+        let Some(mv) = self.hints.suggestion.as_ref()?.chess_move else {
+            return Some(Vec::new());
+        };
         let colour = self
             .training
             .as_ref()

@@ -123,7 +123,8 @@ seeded marble remain procedural source assets, not copied image textures.
 
 Open the game menu with Escape and choose Hint when playing a friend or on your
 turn against the computer. The first press gives text without naming a square.
-The next press rings the suggested piece; the third adds an arrow to its target.
+The next press names and rings the suggested piece without square names; the
+third adds an arrow and names its source and destination squares.
 Hints return to the board and never play a move. Hint is unavailable during the
 computer's turn, while a hint is being analysed, during promotion, and after the
 game ends. A move, undo, restart, load or departure from play clears the hint.
@@ -133,10 +134,13 @@ opponent noise or style. The analysis is bounded to 20,000 nodes and depth three
 verified move facts use a separate 10,000-node, depth-two explanation budget.
 A capture, check, promotion or castling prompt requires a verified fact from
 `explain_move`. Quiet advice identifies the search preference and its completed
-depth and node count, without claiming a tactical proof. Results must match both
-the pending ticket and game generation before publication. Each level uses the
-live Status announcement, including piece and target coordinates only when that
-level reveals them.
+depth and node count, without claiming a tactical proof. A claimable fifty-move
+or threefold draw offers draw-claim advice without suggesting a move. If no search
+iteration completes, the hint reports those limits without suggesting a move.
+Neither outcome escalates to a ring or arrow. Queue backpressure keeps Hint waiting
+for admission. Results must match both the pending ticket and game generation
+before publication. Each level uses the live Status announcement; only the third
+level names source and destination squares.
 
 ## Accessibility
 
@@ -169,8 +173,8 @@ with `Draw by agreement`. The computer declines offers and still claims rule-bas
 draws.
 
 Lesson and puzzle rings and arrows append coordinates to the live status.
-Hints name the piece and square at the second level, then the suggested move at
-the third level. Earlier hints do not reveal those coordinates. Review and Why?
+Hints name the piece without square names at the second level. Only the third
+level names the suggested move's source and destination squares. Review and Why?
 arrows do not yet append separate coordinate descriptions to the live status;
 their explanation text remains available in the study and review panels.
 
