@@ -71,7 +71,7 @@ fn why_uses_grounded_alternative_and_reply_arrows_then_clears_on_undo() {
     driver.play_uci("d1d4").unwrap();
     let explanation =
         crate::teaching::explain_reply(&state, mv, crate::teaching::Budget::default()).unwrap();
-    driver.training.as_mut().unwrap().reply = Some((state, mv));
+    driver.training.as_mut().unwrap().last_move = Some((state, mv));
     driver.training_action(MenuAction::Why).unwrap();
     let annotations = driver.board_annotations();
     assert_eq!(annotations.len(), 4);
@@ -96,7 +96,7 @@ fn why_does_not_label_a_quiet_search_reply_as_a_threat() {
     driver.undo().unwrap();
     let state = ChessState::initial();
     let mv = state.parse_uci("e2e4").unwrap();
-    driver.training.as_mut().unwrap().reply = Some((state, mv));
+    driver.training.as_mut().unwrap().last_move = Some((state, mv));
     driver.training_action(MenuAction::Why).unwrap();
     assert!(driver.board_annotations().iter().all(
         |a| !matches!(&a.primitive, AnnotationPrimitive::Label { run, .. } if run.text == "Threat")

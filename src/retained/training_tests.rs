@@ -1,14 +1,26 @@
 #[test]
+fn why_is_unavailable_until_a_move_is_committed() {
+    let mut driver = fixture();
+    driver.menu_action(MenuAction::Friend).unwrap();
+    assert!(!driver.study_ui_state().unwrap().why);
+    driver.transition(Screen::InGameMenu).unwrap();
+    assert!(!driver.study_ui_state().unwrap().why);
+    driver.play_uci("e2e4").unwrap();
+    assert!(driver.study_ui_state().unwrap().why);
+}
+
+#[test]
 fn loading_a_saved_game_clears_the_previous_reply_explanation() {
     let root = tempfile::tempdir().unwrap();
     let mut driver = fixture();
     driver.open_store(root.path().to_path_buf());
     driver.menu_action(MenuAction::Friend).unwrap();
     driver.save_game(1).unwrap();
-    let before = ChessState::initial();
-    let mv = before.parse_uci("e2e4").unwrap();
-    driver.training.as_mut().unwrap().reply = Some((before, mv));
-    driver.explain_computer_reply().unwrap();
+    driver
+        .set_computer(super::super::ComputerGame::new(crate::Side::Onyx, 1, 42).unwrap())
+        .unwrap();
+    driver.play_uci("e2e4").unwrap();
+    driver.explain_last_move().unwrap();
     let study = driver.study_ui_state().unwrap();
     assert!(study.why);
     assert!(study.emphasis.iter().any(|san| san == "e4"));

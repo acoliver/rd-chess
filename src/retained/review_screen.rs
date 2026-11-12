@@ -257,6 +257,7 @@ No confident teachable moments yet.",
         self.display_review_position(recorded)
     }
     pub(super) fn display_review_position(&mut self, position: ChessState) -> Result<(), String> {
+        self.clear_explanation();
         self.clear_selection()?;
         let board = self.board.as_mut().expect("review board");
         board.game = position;

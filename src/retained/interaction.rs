@@ -333,13 +333,18 @@ Storage error: {error}"
         if self.training_screen() {
             return self.submit_training_move(chess_move);
         }
-        let edits = self
-            .board
-            .as_mut()
-            .expect("playable board")
-            .play(chess_move)
-            .map_err(|e| e.to_string())?;
-        self.enqueue_move(edits)
+        self.play_move(chess_move)
+    }
+
+    pub(super) fn play_move(&mut self, chess_move: LegalMove) -> Result<(), String> {
+        let board = self.board.as_mut().expect("playable board");
+        let before = board.game().clone();
+        let edits = board.play(chess_move).map_err(|e| e.to_string())?;
+        self.enqueue_move(edits)?;
+        if let Some(training) = &mut self.training {
+            training.last_move = Some((before, chess_move));
+        }
+        self.sync_menu_ui()
     }
 
     pub(super) fn enqueue_move(&mut self, mut edits: Vec<SceneObjectEdit>) -> Result<(), String> {

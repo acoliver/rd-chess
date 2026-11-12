@@ -43,9 +43,12 @@ impl GameUi {
         title: &str,
         entries: &[(&str, MenuAction)],
     ) -> Result<(), WorldError> {
-        let panel = self
-            .native
-            .panel([620., if screen == Screen::Title { 528. } else { 464. }])?;
+        let height = match screen {
+            Screen::Title => 528.,
+            Screen::InGameMenu | Screen::GameOver => 520.,
+            _ => 464.,
+        };
+        let panel = self.native.panel([620., height])?;
         self.pages.push((screen, panel));
         self.native.text(
             panel,
