@@ -30,12 +30,16 @@ mod notation;
 mod optimization_tests;
 mod outcome;
 pub mod pgn;
+mod refusal;
+#[cfg(test)]
+mod refusal_tests;
 mod safety;
 mod transition;
 mod validation;
 
 pub use fen::FenError;
 pub use outcome::{DrawClaims, DrawReason, GameStatus};
+pub use refusal::{CastlingRefusal, MoveRefusal};
 
 pub const INITIAL_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 

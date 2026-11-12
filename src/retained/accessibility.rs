@@ -41,8 +41,9 @@ impl BoardDriver {
         };
         let mut announcement = self
             .interaction
-            .announcement
+            .refusal
             .clone()
+            .or_else(|| self.interaction.announcement.clone())
             .or_else(|| self.menus.result.clone())
             .or_else(|| board.announcement.clone())
             .unwrap_or_else(|| self.status_text());

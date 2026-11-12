@@ -1,7 +1,7 @@
 use super::BoardDriver;
 use crate::{
     Square,
-    rules::{LegalMove, PromotionPiece},
+    rules::{LegalMove, MoveRefusal, PromotionPiece},
 };
 use std::collections::BTreeSet;
 use worldrunner::{
@@ -20,6 +20,9 @@ pub(super) struct Interaction {
     pub cursor: Option<[f64; 2]>,
     pub primary: bool,
     pub announcement: Option<String>,
+    /// Why the last click on a square could not move the selected piece there. Cleared by the
+    /// next click and by any move.
+    pub refusal: Option<String>,
     press: Option<Press>,
 }
 struct Press {
@@ -136,7 +139,11 @@ Storage error: {error}"
             return status;
         }
         self.board.as_ref().map_or_else(String::new, |board| {
-            super::status::status_text(board.game())
+            let status = super::status::status_text(board.game());
+            match &self.interaction.refusal {
+                Some(refusal) => format!("{refusal}\n{status}"),
+                None => status,
+            }
         })
     }
     pub fn exit_requested(&self) -> bool {
@@ -273,6 +280,7 @@ Storage error: {error}"
         if self.game_ended() && !self.retry_active() {
             return Ok(());
         }
+        self.interaction.refusal = None;
         let Some(square) = square else {
             return self.clear_selection();
         };
@@ -296,7 +304,15 @@ Storage error: {error}"
             })
             .collect();
         match moves.as_slice() {
-            [] => Ok(()),
+            [] => {
+                // The position is unchanged and the selection stays; only the reason is shown.
+                let refusal = self
+                    .selected()
+                    .and_then(|from| board.game().refusal(from, square))
+                    .map(MoveRefusal::sentence);
+                self.interaction.refusal = refusal;
+                Ok(())
+            }
             [chess_move] => self.commit_move(*chess_move),
             _ => {
                 self.interaction.promotion = moves;
@@ -344,6 +360,7 @@ Storage error: {error}"
 
     pub(super) fn enqueue_move(&mut self, mut edits: Vec<SceneObjectEdit>) -> Result<(), String> {
         self.interaction.announcement = None;
+        self.interaction.refusal = None;
         self.menus.offer = None;
         if !self.training_screen() {
             self.review = None;
@@ -361,6 +378,7 @@ Storage error: {error}"
     }
     pub(super) fn clear_selection(&mut self) -> Result<(), String> {
         self.interaction.selected = None;
+        self.interaction.refusal = None;
         self.interaction.promotion.clear();
         self.interaction.cancel_pointer();
         if let Some(ui) = &mut self.ui {
