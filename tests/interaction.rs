@@ -337,3 +337,78 @@ fn status_names_turn_check_mate_stalemate_and_draw_rules() {
     }
     assert!(driver.status_text().contains("fivefold repetition"));
 }
+
+/// The board square whose centre lies under a world point, if any.
+fn square_at(point: glam::Vec3) -> Option<Square> {
+    (0..8u8)
+        .flat_map(|file| (0..8u8).map(move |rank| (file, rank)))
+        .find(|&(file, rank)| {
+            (f32::from(file) - 3.5 - point.x).abs() < 0.01
+                && (f32::from(rank) - 3.5 - point.y).abs() < 0.01
+        })
+        .and_then(|(file, rank)| Square::new(file, rank).ok())
+}
+fn ring_squares(driver: &BoardDriver) -> Vec<Square> {
+    use worldrunner::ui::plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive};
+    driver
+        .board_annotations()
+        .iter()
+        .filter_map(|annotation| match annotation.primitive {
+            AnnotationPrimitive::Circle {
+                centre: AnnotationPoint::World(point),
+                ..
+            } => square_at(point),
+            _ => None,
+        })
+        .collect()
+}
+fn outlined_squares(driver: &BoardDriver) -> Vec<Square> {
+    use worldrunner::ui::plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive};
+    let lines: Vec<_> = driver
+        .board_annotations()
+        .iter()
+        .filter_map(|annotation| match annotation.primitive {
+            AnnotationPrimitive::Line {
+                from: AnnotationPoint::World(from),
+                to: AnnotationPoint::World(to),
+                ..
+            } => Some((from + to) / 2.),
+            _ => None,
+        })
+        .collect();
+    lines
+        .chunks(4)
+        .filter_map(|edges| {
+            let centre = edges.iter().copied().sum::<glam::Vec3>() / 4.;
+            square_at(centre)
+        })
+        .collect()
+}
+
+#[test]
+fn last_move_and_checked_king_are_marked_and_follow_undo_and_restart() {
+    let (mut driver, view) = fixture(chess3d::rules::INITIAL_FEN);
+    assert!(driver.board_annotations().is_empty());
+    let status = driver.status_text();
+    click(&mut driver, &view, "e2");
+    click(&mut driver, &view, "e4");
+    assert_eq!(ring_squares(&driver), [square("e2"), square("e4")]);
+    assert!(outlined_squares(&driver).is_empty());
+    driver.play_uci("e7e5").unwrap();
+    assert_eq!(ring_squares(&driver), [square("e7"), square("e5")]);
+    key(&mut driver, &view, "u");
+    assert_eq!(ring_squares(&driver), [square("e2"), square("e4")]);
+    key(&mut driver, &view, "r");
+    assert!(driver.board_annotations().is_empty());
+    assert_eq!(driver.status_text(), status);
+
+    let (mut driver, view) = fixture("4k3/8/8/8/8/8/8/R3K3 w - - 0 1");
+    click(&mut driver, &view, "a1");
+    click(&mut driver, &view, "a8");
+    assert_eq!(ring_squares(&driver), [square("a1"), square("a8")]);
+    assert_eq!(outlined_squares(&driver), [square("e8")]);
+    assert!(driver.status_text().contains("check"));
+    key(&mut driver, &view, "u");
+    assert!(outlined_squares(&driver).is_empty());
+    assert!(ring_squares(&driver).is_empty());
+}
