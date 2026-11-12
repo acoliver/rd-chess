@@ -12,6 +12,8 @@ pub(in crate::retained) struct ReviewUiState {
     pub message: String,
     pub emphasis: Vec<String>,
     pub related_lesson: bool,
+    /// The reviewed side when it may be switched; `None` for computer games.
+    pub side: Option<crate::Side>,
     pub finished: [Option<String>; 4],
 }
 #[derive(Default)]
@@ -93,7 +95,10 @@ impl GameUi {
         self.review_row(
             panel,
             -211.,
-            &[("Open related lesson", MenuAction::RelatedLesson)],
+            &[
+                ("Open related lesson", MenuAction::RelatedLesson),
+                ("Review Black", MenuAction::ReviewSide),
+            ],
         )?;
         self.review_row(
             panel,
@@ -198,6 +203,9 @@ impl GameUi {
                     .expect("related lesson control")
                     .enabled = state.review.related_lesson;
             }
+            if action == MenuAction::ReviewSide {
+                self.sync_review_side(object, state.review.side)?;
+            }
             if let MenuAction::ReviewSaved(index) = action {
                 let label = &state.review.finished[usize::from(index)];
                 self.native
@@ -210,6 +218,19 @@ impl GameUi {
             }
         }
         Ok(())
+    }
+    fn sync_review_side(
+        &mut self,
+        object: ObjectHandle,
+        side: Option<crate::Side>,
+    ) -> Result<(), WorldError> {
+        self.native
+            .router
+            .controls
+            .get_mut(&object)
+            .expect("review side control")
+            .enabled = side.is_some();
+        self.replace_text(object, review_side_label(side))
     }
     fn review_text(&mut self, object: ObjectHandle, text: &str) -> Result<(), WorldError> {
         self.paragraph(
@@ -247,5 +268,14 @@ impl GameUi {
             }
         }
         Ok(())
+    }
+}
+
+/// The side button names the side a press switches to.
+fn review_side_label(side: Option<crate::Side>) -> &'static str {
+    match side {
+        Some(crate::Side::Ivory) => "Review Black",
+        Some(crate::Side::Onyx) => "Review White",
+        None => "Side set by game",
     }
 }

@@ -27,6 +27,9 @@ mod tests;
 
 pub(super) struct ReviewSession {
     pub payload: GamePayload,
+    /// The side whose moves are reviewed.
+    pub learner: crate::Side,
+    config: ReviewConfig,
     recorded: ChessState,
     camera: Option<super::driver::CameraControls>,
     pub parent: Screen,
@@ -61,12 +64,19 @@ struct Completion {
     result: Result<crate::review::ReviewStep, crate::rules::MoveError>,
 }
 impl ReviewSession {
-    fn new(payload: GamePayload, parent: Screen, config: ReviewConfig) -> Result<Self, String> {
+    /// A session reviewing `side`'s moves. A computer game always reviews its recorded human
+    /// side; a two-player or imported game reviews `side`, by default its initial side to move.
+    fn new(
+        payload: GamePayload,
+        parent: Screen,
+        config: ReviewConfig,
+        side: Option<crate::Side>,
+    ) -> Result<Self, String> {
         let recorded = payload.replay()?;
         let mut position = ChessState::from_fen(&payload.initial_fen).map_err(|e| e.to_string())?;
         let player = match payload.mode {
             SavedMode::Computer { human, .. } => human,
-            SavedMode::TwoPlayer => position.side_to_move(),
+            SavedMode::TwoPlayer => side.unwrap_or_else(|| position.side_to_move()),
         };
         let mut legal = Vec::new();
         let mut moves = Vec::new();
@@ -88,6 +98,8 @@ impl ReviewSession {
             progress: core.progress(),
             core: Some(core),
             cursor: payload.moves.len(),
+            learner: player,
+            config,
             payload,
             recorded,
             camera: None,
@@ -187,6 +199,7 @@ impl BoardDriver {
             .collect();
         state.message.clone_from(&session.message);
         state.related_lesson = self.related_review_lesson().is_some();
+        state.side = self.review_side_choice();
         if state.moments.is_empty() {
             state.message.push_str(
                 "
@@ -203,6 +216,32 @@ No confident teachable moments yet.",
     }
     pub fn review_pending(&self) -> bool {
         self.review.as_ref().is_some_and(|r| r.pending.is_some())
+    }
+    /// Whether the reviewed side can be chosen: two-player and imported games only.
+    pub(super) fn review_side_choice(&self) -> Option<crate::Side> {
+        self.review
+            .as_ref()
+            .filter(|r| r.payload.mode == SavedMode::TwoPlayer)
+            .map(|r| r.learner)
+    }
+    /// Rebuilds the review for the other side of a two-player or imported game. In-flight
+    /// analysis of the old side is stopped and its queue dropped, so no result of it can reach
+    /// the new report. The saved record is not touched.
+    pub(super) fn switch_review_side(&mut self) -> Result<(), String> {
+        let Some(current) = self.review_side_choice() else {
+            return Err("this game's reviewed side is fixed by its computer opponent".into());
+        };
+        let old = self.review.take().expect("review session");
+        old.stop.store(true, Ordering::Relaxed);
+        let side = match current {
+            crate::Side::Ivory => crate::Side::Onyx,
+            crate::Side::Onyx => crate::Side::Ivory,
+        };
+        let mut session = ReviewSession::new(old.payload, old.parent, old.config, Some(side))?;
+        session.camera = old.camera;
+        let cursor = session.cursor;
+        self.review = Some(session);
+        self.seek_review(cursor)
     }
     pub(super) fn open_review(&mut self, config: ReviewConfig) -> Result<(), String> {
         if !self.game_ended() {
@@ -222,7 +261,7 @@ No confident teachable moments yet.",
             self.menus.result.clone(),
         );
         if self.review.as_ref().is_none_or(|r| r.payload != payload) {
-            self.review = Some(ReviewSession::new(payload, self.screen(), config)?);
+            self.review = Some(ReviewSession::new(payload, self.screen(), config, None)?);
         }
         let session = self.review.as_mut().expect("review session");
         session.stop.store(false, Ordering::Relaxed);
@@ -321,11 +360,15 @@ No confident teachable moments yet.",
         }
         let progress = session.progress;
         let message = session.message.lines().next().unwrap_or("");
+        let side = super::status::side_name(session.learner);
         Some(if progress.completed == progress.total {
-            format!("Review complete: {} moves\n{}", progress.total, message)
+            format!(
+                "Review complete: {} moves, {side}'s side\n{}",
+                progress.total, message
+            )
         } else {
             format!(
-                "Analysing move {} of {}\n{}",
+                "Analysing move {} of {}, {side}'s side\n{}",
                 progress.completed + 1,
                 progress.total,
                 message
