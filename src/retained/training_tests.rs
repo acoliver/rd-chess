@@ -36,7 +36,13 @@ fn training_checkpoints_preserve_saved_games_and_return_to_continue() {
     assert_eq!(driver.board().unwrap().game(), &game);
     assert_eq!(driver.saved_payload(1).unwrap().replay().unwrap(), game);
     assert!(driver.markers.base >= 68);
-    assert!(driver.board_annotations().is_empty());
+    // No puzzle annotation survives; only the restored game's last-move rings (e2, e4) remain.
+    let annotations = driver.board_annotations();
+    assert_eq!(annotations.len(), 2);
+    assert!(annotations.iter().all(|a| matches!(
+        a.primitive,
+        worldrunner::ui::plan::ui::annotations::AnnotationPrimitive::Circle { .. }
+    )));
     assert!(driver.training_highlights().is_empty());
     driver.show_title().unwrap();
     lessons(&mut driver);
