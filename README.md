@@ -152,8 +152,11 @@ draws.
 Lesson and puzzle rings and arrows append coordinates to the live status.
 Hints name the piece and square at the second level, then the suggested move at
 the third level. Earlier hints do not reveal those coordinates. Review and Why?
-arrows do not yet append separate coordinate descriptions to the live status;
-their explanation text remains available in the study and review panels.
+arrows append their coordinates too, built from the arrows that are drawn, for
+example "Better move arrow: d2 to d4. Threat arrow: f5 to f2". The description
+goes when the arrows do, after a move, an undo or leaving the screen. Selecting a
+piece and clicking a square it cannot reach puts the reason in the status line
+and the live status, for example "The bishop is pinned to your king".
 
 The engine currently exposes editable text as role Text with only a Focus action.
 It cannot represent editable values, caret or selection, or accept semantic
