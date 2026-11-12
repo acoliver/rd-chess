@@ -95,6 +95,8 @@ fn lesson_step_uses_ordered_heading_and_plain_paragraph_runs_at_two_sizes() {
         let study = StudyState {
             lessons: Vec::new(),
             bands: std::array::from_fn(|_| String::new()),
+            tactics: Vec::new(),
+            note: String::new(),
             panel: format!("{heading}\n{text}"),
             emphasis: Vec::new(),
             controls: [false, true, false, false, true],
@@ -165,6 +167,8 @@ fn fixed_panel_marks_overflow_and_recovers_complete_source_after_resize() {
     let study = StudyState {
         lessons: Vec::new(),
         bands: std::array::from_fn(|_| String::new()),
+        tactics: Vec::new(),
+        note: String::new(),
         panel: text.clone(),
         emphasis: vec!["e4".into()],
         controls: [false, true, true, true, true],

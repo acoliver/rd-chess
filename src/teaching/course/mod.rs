@@ -11,11 +11,13 @@ use thiserror::Error;
 mod progress;
 pub mod puzzles;
 mod runner;
+mod themes;
 mod validation;
 
 pub use progress::{BandProgress, LessonProgress, Progress};
 pub use puzzles::{PUZZLE_SOURCE, Puzzle, PuzzlePack, PuzzleRunner, rating_band};
 pub use runner::{LessonRunner, TaskRunner, TaskStatus};
+pub use themes::{PuzzleTheme, puzzle_themes, theme_name};
 
 #[derive(Debug, Error)]
 pub enum TeachingError {

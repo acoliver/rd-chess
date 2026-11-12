@@ -8,7 +8,8 @@ use crate::{
     Square,
     rules::{ChessState, LegalMove},
     teaching::{
-        Course, LessonRunner, Progress, Puzzle, PuzzlePack, PuzzleRunner, Step, TaskStatus,
+        Course, LessonRunner, Progress, Puzzle, PuzzlePack, PuzzleRunner, PuzzleTheme, Step,
+        TaskStatus,
     },
 };
 use std::{collections::BTreeSet, time::Duration};
@@ -29,6 +30,8 @@ pub(super) struct Training {
     highlights: BTreeSet<Square>,
     puzzle_cursor: usize,
     band: Option<&'static str>,
+    themes: Vec<PuzzleTheme>,
+    tactic: usize,
     previous_camera: Option<worldrunner::scene::viewer::OrbitCamera>,
     pub reply: Option<(ChessState, LegalMove)>,
 }
@@ -51,9 +54,11 @@ enum Setup {
 }
 impl Training {
     pub fn bundled() -> Result<Self, String> {
+        let puzzles = PuzzlePack::bundled().map_err(|e| e.to_string())?;
         Ok(Self {
             course: Course::bundled().map_err(|e| e.to_string())?,
-            puzzles: PuzzlePack::bundled().map_err(|e| e.to_string())?,
+            themes: crate::teaching::puzzle_themes(&puzzles),
+            puzzles,
             progress: Progress::default(),
             session: None,
             panel: String::new(),
@@ -67,6 +72,7 @@ impl Training {
             highlights: BTreeSet::new(),
             puzzle_cursor: 0,
             band: None,
+            tactic: 0,
             reply: None,
             previous_camera: None,
         })
@@ -79,6 +85,40 @@ impl Training {
         self.annotations.clear();
         self.reply = None;
         self.previous_camera.take()
+    }
+    fn matches_choice(&self, puzzle: &Puzzle) -> bool {
+        self.band
+            .is_none_or(|band| crate::teaching::rating_band(puzzle.rating) == band)
+            && self.themes[self.tactic]
+                .tag
+                .as_deref()
+                .is_none_or(|tag| puzzle.has_theme(tag))
+    }
+    fn choice_name(&self) -> String {
+        let band = self
+            .band
+            .map_or("all bands".to_owned(), |band| format!("band {band}"));
+        format!("{}, {band}", self.themes[self.tactic].name)
+    }
+    /// The browser's line under the title: what the current choice covers, or why it covers nothing.
+    fn choice_note(&self) -> String {
+        let count = self
+            .puzzles
+            .puzzles()
+            .iter()
+            .filter(|puzzle| self.matches_choice(puzzle))
+            .count();
+        if count == 0 {
+            self.empty_message()
+        } else {
+            format!("Showing {}: {count} puzzles", self.choice_name())
+        }
+    }
+    fn empty_message(&self) -> String {
+        format!(
+            "No puzzles match {}. Choose another tactic or rating band.",
+            self.choice_name()
+        )
     }
     fn save_progress(&mut self) {
         self.progress = match &self.session {
@@ -127,6 +167,17 @@ impl BoardDriver {
                 Err(error) => storage.progress_error = Some(error),
             }
         }
+    }
+    /// Replaces the puzzle pack, for callers that supply their own puzzles.
+    /// The tactic and band choices return to "All".
+    pub fn set_puzzle_pack(&mut self, pack: PuzzlePack) -> Result<(), String> {
+        let training = self.training.as_mut().ok_or("training is unavailable")?;
+        training.themes = crate::teaching::puzzle_themes(&pack);
+        training.puzzles = pack;
+        training.tactic = 0;
+        training.band = None;
+        training.puzzle_cursor = 0;
+        self.sync_menu_ui()
     }
     pub fn progress(&self) -> Option<&Progress> {
         self.training.as_ref().map(|training| &training.progress)

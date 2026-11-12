@@ -4,6 +4,8 @@ fn study_state(next: bool) -> StudyState {
     StudyState {
         lessons: Vec::new(),
         bands: std::array::from_fn(|_| String::new()),
+        tactics: Vec::new(),
+        note: String::new(),
         panel: String::new(),
         emphasis: Vec::new(),
         controls: [true, next, true, true, true],

@@ -50,6 +50,7 @@ pub(super) enum MenuAction {
     Lesson(usize),
     LinkedLesson(usize),
     PuzzleBand(Option<&'static str>),
+    PuzzleTactic(usize),
     StudyNext,
     StudyBack,
     StudyHint,
@@ -316,6 +317,7 @@ impl BoardDriver {
             | MenuAction::Puzzles
             | MenuAction::Lesson(_)
             | MenuAction::PuzzleBand(_)
+            | MenuAction::PuzzleTactic(_)
             | MenuAction::StudyNext
             | MenuAction::StudyBack
             | MenuAction::StudyHint
