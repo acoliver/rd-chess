@@ -189,3 +189,18 @@ fn computer_mode_and_finished_result_round_trip() {
     assert_eq!(next.screen(), Screen::Play);
     assert!(next.status_text().contains("Level 3"));
 }
+
+#[test]
+fn loading_a_game_restores_its_last_move_marks() {
+    let root = tempfile::tempdir().unwrap();
+    let mut first = driver(root.path());
+    first.play_uci("e2e4").unwrap();
+    assert_eq!(first.board_annotations().len(), 2);
+    first.save_game(1).unwrap();
+    let mut next = driver(root.path());
+    next.load_game(1).unwrap();
+    assert_eq!(next.screen(), Screen::Play);
+    assert_eq!(next.board_annotations(), first.board_annotations());
+    next.show_title().unwrap();
+    assert!(next.board_annotations().is_empty());
+}

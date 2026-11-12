@@ -15,13 +15,70 @@ impl BoardDriver {
     pub fn board_annotations(&self) -> Vec<Annotation> {
         match self.screen() {
             Screen::Review => self.review_annotations(),
-            Screen::Lesson | Screen::Puzzle | Screen::Play => self
-                .training
-                .as_ref()
-                .map_or_else(Vec::new, |t| t.annotations.clone()),
+            Screen::Lesson | Screen::Puzzle => self.training_annotations(),
+            // A Why? explanation or hint already marks the move it is about; the last-move and
+            // check marks return when it clears.
+            Screen::Play => {
+                let explanation = self.training_annotations();
+                if explanation.is_empty() {
+                    self.play_marks()
+                } else {
+                    explanation
+                }
+            }
             _ => Vec::new(),
         }
     }
+    fn training_annotations(&self) -> Vec<Annotation> {
+        self.training
+            .as_ref()
+            .map_or_else(Vec::new, |t| t.annotations.clone())
+    }
+    /// Rings on the last move's squares and an outline around a king in check, derived from
+    /// the game each time, so undo, restart and load recompute them with the position, and a
+    /// loaded game shows the move it was saved after.
+    fn play_marks(&self) -> Vec<Annotation> {
+        let Some(game) = self.board.as_ref().map(super::RetainedBoard::game) else {
+            return Vec::new();
+        };
+        let palette = palette();
+        let mut marks = Vec::new();
+        if let Some(mv) = game.last_move() {
+            marks.push(ring(mv.from(), palette.last_move));
+            marks.push(ring(mv.to(), palette.last_move));
+        }
+        if let Some(king) = game.checked_king() {
+            marks.extend(square_outline(king, palette.check));
+        }
+        marks
+    }
+}
+fn palette() -> AnnotationPalette {
+    static PALETTE: std::sync::OnceLock<AnnotationPalette> = std::sync::OnceLock::new();
+    *PALETTE.get_or_init(|| AnnotationPalette::bundled().expect("bundled annotation palette"))
+}
+/// A square outline, a different shape from the rings, so check reads without colour.
+fn square_outline(square: Square, colour: [f32; 4]) -> Vec<Annotation> {
+    let corner = |x: f32, y: f32| {
+        AnnotationPoint::World(Vec3::new(
+            f32::from(square.file) - 3.5 + x,
+            f32::from(square.rank) - 3.5 + y,
+            0.065,
+        ))
+    };
+    let corners = [(-0.45, -0.45), (0.45, -0.45), (0.45, 0.45), (-0.45, 0.45)];
+    (0..4)
+        .map(|index| {
+            let (x0, y0) = corners[index];
+            let (x1, y1) = corners[(index + 1) % 4];
+            annotation(AnnotationPrimitive::Line {
+                from: corner(x0, y0),
+                to: corner(x1, y1),
+                width: 4.,
+                colour,
+            })
+        })
+        .collect()
 }
 pub(super) fn point(square: Square) -> AnnotationPoint {
     AnnotationPoint::World(Vec3::new(
@@ -101,6 +158,7 @@ impl BoardDriver {
         let AnnotationPalette {
             suggestion: blue,
             threat: orange,
+            ..
         } = self.training.as_ref().expect("training").palette;
         let font = self.ui.as_ref().expect("configured UI").annotation_font();
         let mut annotations = Vec::new();
