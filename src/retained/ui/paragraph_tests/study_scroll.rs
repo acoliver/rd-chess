@@ -148,21 +148,25 @@ fn driver(size: [u32; 2]) -> BoardDriver {
     driver
 }
 
+fn key_event(driver: &mut BoardDriver, name: &str, pressed: bool) {
+    driver
+        .handle_input(
+            &RetainedInput::Key {
+                key: name.into(),
+                logical: LogicalKey::Character(name.into()),
+                physical: KeyCode::Enter.into(),
+                pressed,
+                repeat: false,
+            },
+            None,
+            None,
+        )
+        .unwrap();
+}
+
 fn key(driver: &mut BoardDriver, name: &str) {
     for pressed in [true, false] {
-        driver
-            .handle_input(
-                &RetainedInput::Key {
-                    key: name.into(),
-                    logical: LogicalKey::Character(name.into()),
-                    physical: KeyCode::Enter.into(),
-                    pressed,
-                    repeat: false,
-                },
-                None,
-                None,
-            )
-            .unwrap();
+        key_event(driver, name, pressed);
     }
 }
 
@@ -320,6 +324,97 @@ fn next_resets_scroll_while_unchanged_study_keeps_offset() {
                 .text
                 .contains("Last line: fork.")
         );
+    }
+}
+
+fn focused_action(ui: &GameUi) -> Option<ObjectHandle> {
+    let (list, _) = ui
+        .bindings
+        .iter()
+        .find(|(_, actions)| actions.contains(&MenuAction::StudyNext))
+        .unwrap();
+    ui.native
+        .router
+        .focused()
+        .filter(|object| ui.rows[list].contains(object))
+}
+
+fn assert_navigation_after_study_release(name: &str) {
+    for size in [[800, 600], [1200, 900]] {
+        let mut driver = driver(size);
+        focus_next(driver.ui.as_mut().unwrap(), size);
+        if matches!(name, "arrowup" | "up") {
+            key(&mut driver, "arrowdown");
+        }
+        let start_action = focused_action(driver.ui.as_ref().unwrap()).unwrap();
+        key_event(&mut driver, name, true);
+        let after = focused_action(driver.ui.as_ref().unwrap()).unwrap();
+        assert_ne!(after, start_action, "initial {name} press must navigate");
+        let ui = driver.ui.as_ref().unwrap();
+        let view = scroll_view(ui);
+        let point = center(ui, view, size);
+        for input in [
+            RetainedInput::PointerMoved(point),
+            RetainedInput::Button {
+                button: worldrunner::scene::viewer::MouseButton::Left,
+                pressed: true,
+            },
+            RetainedInput::Button {
+                button: worldrunner::scene::viewer::MouseButton::Left,
+                pressed: false,
+            },
+        ] {
+            driver.handle_input(&input, None, None).unwrap();
+        }
+        assert_eq!(
+            driver.ui.as_ref().unwrap().native.router.focused(),
+            Some(view)
+        );
+        key_event(&mut driver, name, false);
+        for _ in 0..12 {
+            key(&mut driver, "tab");
+            if focused_action(driver.ui.as_ref().unwrap()) == Some(start_action) {
+                break;
+            }
+        }
+        let before = focused_action(driver.ui.as_ref().unwrap()).unwrap();
+        assert_eq!(before, start_action);
+        key_event(&mut driver, name, true);
+        let after = focused_action(driver.ui.as_ref().unwrap()).unwrap();
+        assert_ne!(
+            after, before,
+            "first {name} press after release must navigate"
+        );
+        key_event(&mut driver, name, false);
+    }
+}
+
+#[test]
+fn down_release_in_study_preserves_first_action_navigation() {
+    for name in ["arrowdown", "down"] {
+        assert_navigation_after_study_release(name);
+    }
+}
+
+#[test]
+fn up_release_in_study_preserves_first_action_navigation() {
+    for name in ["arrowup", "up"] {
+        assert_navigation_after_study_release(name);
+    }
+}
+
+#[test]
+fn study_scroll_does_not_intercept_any_key_release() {
+    let size = [800, 600];
+    let mut ui = study_ui(size, Screen::Lesson);
+    let view = scroll_view(&ui);
+    let point = center(&ui, view, size);
+    assert!(click(&mut ui, point, size).is_empty());
+    assert_eq!(ui.native.router.focused(), Some(view));
+    for name in ["arrowdown", "down", "arrowup", "up", "pagedown", "pageup"] {
+        let before = ui.native.router.layout.scrolls[&view].offset();
+        assert!(!ui.scroll_study_key(name, false, size).unwrap(), "{name}");
+        assert_eq!(ui.native.router.layout.scrolls[&view].offset(), before);
     }
 }
 

@@ -31,6 +31,9 @@ impl GameUi {
         pressed: bool,
         viewport: [u32; 2],
     ) -> Result<bool, WorldError> {
+        if !pressed {
+            return Ok(false);
+        }
         let direction = match key {
             "arrowup" | "up" | "pageup" => -1.,
             "arrowdown" | "down" | "pagedown" => 1.,
@@ -47,20 +50,18 @@ impl GameUi {
         let Some(rect) = layout.rect(view) else {
             return Ok(false);
         };
-        if pressed {
-            let scroll = self.native.router.layout.scrolls[&view];
-            let step = if matches!(key, "pageup" | "pagedown") {
-                rect.size.y
-            } else {
-                f32::from(scroll.line_step)
-            };
-            self.native.router.layout.scroll_to(
-                &layout,
-                view,
-                scroll.offset() + glam::Vec2::new(0., direction * step),
-            )?;
-            self.dirty = true;
-        }
+        let scroll = self.native.router.layout.scrolls[&view];
+        let step = if matches!(key, "pageup" | "pagedown") {
+            rect.size.y
+        } else {
+            f32::from(scroll.line_step)
+        };
+        self.native.router.layout.scroll_to(
+            &layout,
+            view,
+            scroll.offset() + glam::Vec2::new(0., direction * step),
+        )?;
+        self.dirty = true;
         Ok(true)
     }
 
