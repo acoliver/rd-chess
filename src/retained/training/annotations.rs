@@ -1,5 +1,5 @@
 use super::{Session, Setup, Step, Training};
-use crate::retained::annotations::{arrow, authored, ring, square};
+use crate::retained::annotations::{authored, progressive_hint, square};
 
 impl Training {
     pub(in crate::retained) fn annotation_description(
@@ -82,13 +82,12 @@ impl Training {
         if let Some(mv) = hint_move {
             if self.hint_level >= 2 {
                 self.highlights.insert(mv.from());
-                self.annotations
-                    .push(ring(mv.from(), self.palette.suggestion));
             }
-            if self.hint_level >= 3 {
-                self.annotations
-                    .push(arrow(mv.from(), mv.to(), self.palette.suggestion));
-            }
+            self.annotations.extend(progressive_hint(
+                mv,
+                self.hint_level,
+                self.palette.suggestion,
+            ));
         }
     }
 }

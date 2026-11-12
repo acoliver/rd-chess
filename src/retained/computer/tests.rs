@@ -199,7 +199,7 @@ fn inject(driver: &mut BoardDriver, host: &mut RetainedHost, result: Option<Lega
         .queue
         .as_ref()
         .unwrap()
-        .submit(move |_| Reply {
+        .submit(move |_| Reply::Move {
             generation,
             chess_move: result,
         })
@@ -402,7 +402,7 @@ fn unrelated_host_timer_does_not_stop_a_pending_search() {
             while !worker_stop.load(Ordering::Relaxed) && !cancel.is_cancelled() {
                 std::thread::yield_now();
             }
-            Reply {
+            Reply::Move {
                 generation,
                 chess_move: Some(chess_move),
             }
@@ -465,7 +465,7 @@ fn undo_restart_and_host_shutdown_cancel_running_jobs() {
                     std::thread::yield_now();
                 }
                 stopped.send(()).unwrap();
-                Reply {
+                Reply::Move {
                     generation,
                     chess_move: None,
                 }

@@ -132,7 +132,7 @@ Storage error: {error}"
         if let Some(result) = &self.menus.result {
             return result.clone();
         }
-        if let Some(status) = self.computer_status() {
+        if let Some(status) = self.computer_status().or_else(|| self.hint_status()) {
             return status;
         }
         self.board.as_ref().map_or_else(String::new, |board| {

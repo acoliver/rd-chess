@@ -13,6 +13,11 @@ use worldrunner::ui::{
 impl BoardDriver {
     /// The same world-anchored primitives consumed by the native UI publisher.
     pub fn board_annotations(&self) -> Vec<Annotation> {
+        if self.screen() == Screen::Play
+            && let Some(annotations) = self.hint_annotations()
+        {
+            return annotations;
+        }
         match self.screen() {
             Screen::Review => self.review_annotations(),
             Screen::Lesson | Screen::Puzzle | Screen::Play => self
@@ -59,6 +64,16 @@ pub(super) fn arrow(from: Square, to: Square, colour: [f32; 4]) -> Annotation {
         head_width: 19.,
         colour,
     })
+}
+pub(super) fn progressive_hint(mv: LegalMove, level: u8, colour: [f32; 4]) -> Vec<Annotation> {
+    let mut annotations = Vec::new();
+    if level >= 2 {
+        annotations.push(ring(mv.from(), colour));
+    }
+    if level >= 3 {
+        annotations.push(arrow(mv.from(), mv.to(), colour));
+    }
+    annotations
 }
 pub(super) fn authored(data: &Annotations) -> Vec<Annotation> {
     let mut annotations: Vec<_> = data

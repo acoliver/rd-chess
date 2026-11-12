@@ -119,6 +119,25 @@ seeded marble remain procedural source assets, not copied image textures.
   Resize and unmap/remap affect presentation only; camera changes never rewrite
   the saved position. `--capture` and `--window` cannot be combined.
 
+### Hints during play
+
+Open the game menu with Escape and choose Hint when playing a friend or on your
+turn against the computer. The first press gives text without naming a square.
+The next press rings the suggested piece; the third adds an arrow to its target.
+Hints return to the board and never play a move. Hint is unavailable during the
+computer's turn, while a hint is being analysed, during promotion, and after the
+game ends. A move, undo, restart, load or departure from play clears the hint.
+
+Hints use neutral search on the same retained CPU queue as computer moves, without
+opponent noise or style. The analysis is bounded to 20,000 nodes and depth three;
+verified move facts use a separate 10,000-node, depth-two explanation budget.
+A capture, check, promotion or castling prompt requires a verified fact from
+`explain_move`. Quiet advice identifies the search preference and its completed
+depth and node count, without claiming a tactical proof. Results must match both
+the pending ticket and game generation before publication. Each level uses the
+live Status announcement, including piece and target coordinates only when that
+level reveals them.
+
 ## Accessibility
 
 The game supplies names and move descriptions through the engine's native UI
