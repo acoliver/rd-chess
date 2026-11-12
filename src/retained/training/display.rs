@@ -123,10 +123,28 @@ impl BoardDriver {
     pub(in crate::retained) fn clear_explanation(&mut self) {
         if let Some(training) = &mut self.training {
             training.annotations.clear();
-            training.last_move = None;
             if training.session.is_none() {
                 training.panel.clear();
             }
+        }
+    }
+    pub(in crate::retained) fn refresh_last_move(&mut self) {
+        let last_move = if self.training_screen() {
+            None
+        } else {
+            self.board.as_ref().and_then(|board| {
+                let (_, moves) = board.game().record();
+                let uci = moves.last()?;
+                let mut before = board.game().clone();
+                before.undo().expect("recorded move has undo history");
+                let chess_move = before
+                    .parse_uci(uci)
+                    .expect("recorded move is legal in its pre-move state");
+                Some((before, chess_move))
+            })
+        };
+        if let Some(training) = &mut self.training {
+            training.last_move = last_move;
         }
     }
     pub(in crate::retained) fn explain_last_move(&mut self) -> Result<(), String> {

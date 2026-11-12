@@ -88,6 +88,7 @@ impl BoardDriver {
                 + 1;
             self.markers.base = self.markers.base.max(68);
         }
+        self.refresh_last_move();
         self.refresh_game_over()?;
         self.sync_menu_ui()
     }

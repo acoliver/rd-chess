@@ -338,13 +338,8 @@ Storage error: {error}"
 
     pub(super) fn play_move(&mut self, chess_move: LegalMove) -> Result<(), String> {
         let board = self.board.as_mut().expect("playable board");
-        let before = board.game().clone();
         let edits = board.play(chess_move).map_err(|e| e.to_string())?;
-        self.enqueue_move(edits)?;
-        if let Some(training) = &mut self.training {
-            training.last_move = Some((before, chess_move));
-        }
-        self.sync_menu_ui()
+        self.enqueue_move(edits)
     }
 
     pub(super) fn enqueue_move(&mut self, mut edits: Vec<SceneObjectEdit>) -> Result<(), String> {
@@ -354,6 +349,7 @@ Storage error: {error}"
             self.review = None;
         }
         self.clear_explanation();
+        self.refresh_last_move();
         self.pgn.message = None;
         self.computer_changed();
         self.clear_selection()?;

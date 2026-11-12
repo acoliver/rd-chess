@@ -55,8 +55,7 @@ fn why_uses_black_move_title_and_clears_on_undo_restart_and_load() {
     assert!(driver.panel_text().is_empty());
     assert!(driver.board_annotations().is_empty());
     why(&mut driver);
-    assert!(driver.panel_text().is_empty());
-    key(&mut driver, "escape");
+    assert!(driver.panel_text().starts_with("White's move e4\n"));
     driver.play_uci("e7e5").unwrap();
     why(&mut driver);
     driver.restart().unwrap();
@@ -80,10 +79,14 @@ fn playable(fen: &str) -> BoardDriver {
 }
 
 fn why(driver: &mut BoardDriver) {
-    use worldrunner::scene::viewer::MouseButton;
     key(driver, "escape");
+    click(driver, [400., 536.]);
+}
+
+fn click(driver: &mut BoardDriver, point: [f64; 2]) {
+    use worldrunner::scene::viewer::MouseButton;
     for input in [
-        RetainedInput::PointerMoved([400., 536.]),
+        RetainedInput::PointerMoved(point),
         RetainedInput::Button {
             button: MouseButton::Left,
             pressed: true,
@@ -154,4 +157,186 @@ fn why_before_any_move_is_absent_and_does_not_report_an_error() {
     assert_eq!(driver.screen(), chess3d::retained::Screen::InGameMenu);
     assert!(driver.panel_text().is_empty());
     assert!(!driver.status_text().contains("error"));
+}
+
+const QUEEN_FEN: &str = "3r3k/8/8/8/8/8/8/3Q2K1 w - - 0 1";
+
+fn assert_cleared(driver: &BoardDriver) {
+    assert!(driver.panel_text().is_empty());
+    assert!(driver.board_annotations().is_empty());
+}
+
+fn show_queen_explanation(driver: &mut BoardDriver) -> String {
+    driver.play_uci("d1d4").unwrap();
+    why(driver);
+    assert!(!driver.panel_text().is_empty());
+    assert!(!driver.board_annotations().is_empty());
+    driver.panel_text().to_owned()
+}
+
+#[test]
+fn why_restores_continued_moves_and_clears_the_previous_explanation() {
+    let root = tempfile::tempdir().unwrap();
+    let mut saved = playable(chess3d::rules::INITIAL_FEN);
+    saved.open_store(root.path().to_path_buf());
+    saved.play_uci("e2e4").unwrap();
+    saved.play_uci("e7e5").unwrap();
+    why(&mut saved);
+    let expected = saved.panel_text().to_owned();
+    let mut driver = playable(QUEEN_FEN);
+    show_queen_explanation(&mut driver);
+    driver.open_store(root.path().to_path_buf());
+    driver.continue_game().unwrap();
+    assert_cleared(&driver);
+    why(&mut driver);
+    assert_eq!(driver.panel_text(), expected);
+}
+
+#[test]
+fn why_survives_computer_takeback_with_the_computers_title() {
+    use chess3d::{Side, retained::ComputerGame};
+    let mut driver = playable(QUEEN_FEN);
+    driver
+        .set_computer(ComputerGame::new(Side::Onyx, 1, 42).unwrap())
+        .unwrap();
+    let expected = show_queen_explanation(&mut driver);
+    assert!(expected.starts_with("Why Qd4+?\n"));
+    driver.play_uci("h8g8").unwrap();
+    driver.play_uci("d4d5").unwrap();
+    why(&mut driver);
+    assert!(!driver.panel_text().is_empty());
+    assert!(!driver.board_annotations().is_empty());
+    driver.undo().unwrap();
+    assert_cleared(&driver);
+    assert_eq!(driver.board().unwrap().game().record().1, ["d1d4"]);
+    why(&mut driver);
+    assert_eq!(driver.panel_text(), expected);
+}
+
+#[test]
+fn why_survives_white_humans_takeback_after_the_reply() {
+    use chess3d::{Side, retained::ComputerGame};
+    let mut driver = playable(chess3d::rules::INITIAL_FEN);
+    driver
+        .set_computer(ComputerGame::new(Side::Ivory, 1, 42).unwrap())
+        .unwrap();
+    for uci in ["e2e4", "e7e5", "g1f3", "b8c6"] {
+        driver.play_uci(uci).unwrap();
+    }
+    why(&mut driver);
+    assert!(driver.panel_text().starts_with("Why Nc6?\n"));
+    driver.undo().unwrap();
+    assert_cleared(&driver);
+    assert_eq!(driver.board().unwrap().game().record().1, ["e2e4", "e7e5"]);
+    why(&mut driver);
+    assert!(driver.panel_text().starts_with("Why e5?\n"));
+}
+
+#[test]
+fn why_restores_saved_moves_after_restart_load_and_continue() {
+    let root = tempfile::tempdir().unwrap();
+    let mut driver = playable(QUEEN_FEN);
+    driver.open_store(root.path().to_path_buf());
+    let expected = show_queen_explanation(&mut driver);
+    let game = driver.board().unwrap().game().clone();
+    driver.save_game(1).unwrap();
+    driver.restart().unwrap();
+    assert_cleared(&driver);
+    why(&mut driver);
+    assert_eq!(driver.screen(), chess3d::retained::Screen::InGameMenu);
+    assert_cleared(&driver);
+    key(&mut driver, "escape");
+    show_queen_explanation(&mut driver);
+    driver.load_game(1).unwrap();
+    assert_cleared(&driver);
+    why(&mut driver);
+    assert_eq!(driver.panel_text(), expected);
+    assert_eq!(driver.board().unwrap().game(), &game);
+    driver.show_title().unwrap();
+    assert_cleared(&driver);
+    driver.continue_game().unwrap();
+    assert_cleared(&driver);
+    why(&mut driver);
+    assert_eq!(driver.panel_text(), expected);
+    assert_eq!(driver.board().unwrap().game(), &game);
+    let mut reopened = playable(chess3d::rules::INITIAL_FEN);
+    reopened.open_store(root.path().to_path_buf());
+    reopened.continue_game().unwrap();
+    assert_cleared(&reopened);
+    why(&mut reopened);
+    assert_eq!(reopened.panel_text(), expected);
+}
+
+#[test]
+fn why_restores_the_humans_title_from_a_saved_computer_game() {
+    use chess3d::{Side, retained::ComputerGame};
+    let root = tempfile::tempdir().unwrap();
+    let mut driver = playable(QUEEN_FEN);
+    driver.open_store(root.path().to_path_buf());
+    driver
+        .set_computer(ComputerGame::new(Side::Ivory, 1, 42).unwrap())
+        .unwrap();
+    let expected = show_queen_explanation(&mut driver);
+    assert!(expected.starts_with("Your move Qd4+\n"));
+    driver.save_game(1).unwrap();
+    driver.load_game(1).unwrap();
+    assert_cleared(&driver);
+    why(&mut driver);
+    assert_eq!(driver.panel_text(), expected);
+}
+
+#[test]
+fn why_restores_imported_moves_with_the_exact_fen_pre_move_state() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir(root.path().join("exports")).unwrap();
+    let fen = "4k3/8/8/3pP3/8/8/8/R3K3 w - d6 0 17";
+    let text = format!("[SetUp \"1\"]\n[FEN \"{fen}\"]\n17. exd6 *");
+    std::fs::write(root.path().join("exports/moves.pgn"), text).unwrap();
+    let mut expected = playable(fen);
+    expected.play_uci("e5d6").unwrap();
+    why(&mut expected);
+    assert!(expected.panel_text().starts_with("White's move exd6\n"));
+    let mut driver = playable(QUEEN_FEN);
+    driver.open_store(root.path().to_path_buf());
+    show_queen_explanation(&mut driver);
+    driver.import_pgn_file("moves.pgn").unwrap();
+    assert_cleared(&driver);
+    why(&mut driver);
+    assert_eq!(driver.panel_text(), expected.panel_text());
+    assert_eq!(
+        driver.board().unwrap().game(),
+        expected.board().unwrap().game()
+    );
+    driver.undo().unwrap();
+    assert_cleared(&driver);
+    assert_eq!(driver.board().unwrap().game().to_fen(), fen);
+    why(&mut driver);
+    assert_eq!(driver.screen(), chess3d::retained::Screen::InGameMenu);
+    assert_cleared(&driver);
+}
+
+#[test]
+fn why_returns_to_the_finished_games_last_move_after_review() {
+    use chess3d::retained::Screen;
+    let mut driver = playable(QUEEN_FEN);
+    let expected = show_queen_explanation(&mut driver);
+    let game = driver.board().unwrap().game().clone();
+    key(&mut driver, "escape");
+    for name in ["end", "arrowup", "enter", "arrowdown", "enter"] {
+        key(&mut driver, name);
+    }
+    assert_eq!(driver.screen(), Screen::GameOver);
+    assert_eq!(driver.panel_text(), expected);
+    click(&mut driver, [250., 455.]);
+    assert_eq!(driver.screen(), Screen::Review);
+    assert_cleared(&driver);
+    click(&mut driver, [526., 140.]);
+    assert_eq!(driver.review_cursor(), Some(0));
+    assert_cleared(&driver);
+    key(&mut driver, "escape");
+    assert_eq!(driver.screen(), Screen::GameOver);
+    assert_eq!(driver.board().unwrap().game(), &game);
+    assert_cleared(&driver);
+    why(&mut driver);
+    assert_eq!(driver.panel_text(), expected);
 }
