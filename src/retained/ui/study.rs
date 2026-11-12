@@ -18,19 +18,70 @@ pub(super) struct StudyWidgets {
     lessons: Vec<ObjectHandle>,
     bands: Vec<ObjectHandle>,
     panel: ObjectHandle,
+    viewport: ObjectHandle,
     text: ComponentHandle,
     controls: Vec<ObjectHandle>,
     commands: ObjectHandle,
     why: ObjectHandle,
 }
 impl GameUi {
+    pub(in crate::retained) fn scroll_study_key(
+        &mut self,
+        key: &str,
+        pressed: bool,
+        viewport: [u32; 2],
+    ) -> Result<bool, WorldError> {
+        let direction = match key {
+            "arrowup" | "up" | "pageup" => -1.,
+            "arrowdown" | "down" | "pagedown" => 1.,
+            _ => return Ok(false),
+        };
+        let view = self.study.as_ref().expect("study widgets").viewport;
+        if !self.study_text_focused(view)? {
+            return Ok(false);
+        }
+        let layout = self
+            .native
+            .world
+            .ui_layout_with(viewport.into(), &self.native.router.layout)?;
+        let Some(rect) = layout.rect(view) else {
+            return Ok(false);
+        };
+        if pressed {
+            let scroll = self.native.router.layout.scrolls[&view];
+            let step = if matches!(key, "pageup" | "pagedown") {
+                rect.size.y
+            } else {
+                f32::from(scroll.line_step)
+            };
+            self.native.router.layout.scroll_to(
+                &layout,
+                view,
+                scroll.offset() + glam::Vec2::new(0., direction * step),
+            )?;
+            self.dirty = true;
+        }
+        Ok(true)
+    }
+
+    fn study_text_focused(&self, viewport: ObjectHandle) -> Result<bool, WorldError> {
+        let mut focused = self.native.router.focused();
+        while let Some(object) = focused {
+            if object == viewport {
+                return Ok(true);
+            }
+            focused = self.native.world.parent(object)?;
+        }
+        Ok(false)
+    }
+
     pub(super) fn build_study(&mut self) -> Result<(), WorldError> {
         let lessons = self.lesson_browser()?;
         let bands = self.puzzle_browser()?;
         let panel = self.native.rect(self.native.root, [760., 180.], [0., 0.])?;
         self.native.bottom_rect(panel, [0., -24.], [0., 180.])?;
         self.native.background(panel, [760., 180.])?;
-        let text = study_text(&mut self.native, panel)?;
+        let (viewport, text) = study_text(self, panel)?;
         let commands = self.native.rect(panel, [760., 36.], [0., -64.])?;
         self.native.stack(commands, UiAxis::Horizontal, 8);
         let actions = [
@@ -54,6 +105,7 @@ impl GameUi {
             lessons,
             bands,
             panel,
+            viewport,
             text,
             controls,
             commands,
@@ -187,13 +239,27 @@ impl GameUi {
         } else {
             0
         };
-        self.paragraph(
-            self.study.as_ref().expect("study widgets").text,
-            &state.panel,
-            &state.emphasis,
-            heading_end,
-            super::paragraphs::Flow::Fixed,
-        )
+        let widgets = self.study.as_ref().expect("study widgets");
+        if self
+            .study_state
+            .as_ref()
+            .is_none_or(|(previous, previous_screen)| {
+                *previous_screen != screen
+                    || previous
+                        .as_ref()
+                        .is_none_or(|previous| previous.panel != state.panel)
+            })
+        {
+            let scroll = self
+                .native
+                .router
+                .layout
+                .scrolls
+                .get_mut(&widgets.viewport)
+                .expect("study viewport");
+            *scroll = UiScrollView::new(scroll.content);
+        }
+        self.paragraph(widgets.text, &state.panel, &state.emphasis, heading_end)
     }
     pub(super) fn fit_study_background(
         &mut self,
@@ -237,13 +303,18 @@ impl GameUi {
 }
 
 fn study_text(
-    native: &mut super::NativeUi,
+    ui: &mut GameUi,
     panel: ObjectHandle,
-) -> Result<ComponentHandle, WorldError> {
-    use worldrunner::{simulation::ComponentDesc, ui::RectTransform};
-    let object = native.text(panel, "", [728., 124.], [0., 22.])?;
+) -> Result<(ObjectHandle, ComponentHandle), WorldError> {
+    use worldrunner::{
+        simulation::ComponentDesc,
+        ui::{RectTransform, UiSemantics},
+    };
+    let content = ui.paragraph_scroll(panel, [728., 124.], [0., 22.])?;
+    let viewport = ui.native.world.parent(content)?.expect("scroll viewport");
+    let native = &mut ui.native;
     native.world.set_component(
-        native.rect_handle(object),
+        native.rect_handle(viewport),
         ComponentDesc::RectTransform(RectTransform {
             anchor_min: glam::Vec2::new(0., 0.5),
             anchor_max: glam::Vec2::new(1., 0.5),
@@ -252,7 +323,13 @@ fn study_text(
             ..RectTransform::default()
         }),
     )?;
+    native.router.controls.insert(viewport, UiControl::button());
+    native.router.semantics.insert(
+        viewport,
+        UiSemantics::label("Study text: scroll with Up/Down or PageUp/PageDown"),
+    );
+    let object = native.text(content, "", [728., 0.], [0., 0.])?;
     let text = native.text_handle(object);
     native.left_text(text, 16.)?;
-    Ok(text)
+    Ok((viewport, text))
 }
