@@ -81,7 +81,8 @@ impl GameUi {
             .layout
             .scrolls
             .insert(viewport, UiScrollView::new(list));
-        let entries: Vec<_> = (0..12)
+        let course = crate::teaching::Course::bundled().expect("valid bundled course");
+        let entries: Vec<_> = (0..course.lessons().len())
             .map(|index| ("", MenuAction::Lesson(index)))
             .collect();
         self.list_rows(list, &entries, [640., 44.])?;

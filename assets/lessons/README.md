@@ -1,17 +1,24 @@
 # First course: original exercises and prose
 
-`first-course.json` is a version-1 game-owned course. Its 12 lessons contain
-19 board tasks plus short explanations. The prose and elementary positions were
+`first-course.json` is a version-1 game-owned course. Its 16 lessons contain
+28 board tasks plus short explanations. The prose and elementary positions were
 authored for rd-chess, without copying book text, problems or annotations. They
 retain the repository's existing licence. CC0 puzzle data is separately noticed
 in `../puzzles/README.md`.
 
 The course covers movement, check, supported queen mate, rook ladder mate,
 back-rank mate, hanging pieces, counting attackers and defenders, forks, pins,
-skewers, opening principles and mixed practice. Pawn promotion and discovered
-attacks/checks have short explanations in first moves and mixed practice.
-It is a first course, not a
-complete rules reference or proof of playing strength. Specific-line tasks name
+skewers, opening principles, mixed practice and elementary endgames. Pawn
+promotion and discovered attacks/checks also have short explanations in first
+moves and mixed practice. It is a first course, not a complete rules reference
+or proof of playing strength.
+
+The endgame lessons all require `rules.check` and `mates.ladder`:
+
+- `endgames.king-pawn`: pawn pushes, key squares and direct opposition.
+- `endgames.square`: winning a pawn race and catching a pawn from inside its square.
+- `endgames.trade`: exchanging rooks or queens into a winning pawn ending.
+- `endgames.queen`: a queen barrier, king support and avoiding stalemate. Specific-line tasks name
 the requested exercise rather than declaring every other legal move bad.
 
 ## Format and validation
@@ -95,7 +102,17 @@ cargo test --locked -p chess3d --test teaching_course
 CLI inspection validates the bundled course and prints the chosen lesson's
 steps, start FENs, accepted lines and hints without creating a graphics device.
 The tests walk every authored solution branch, check alternative mates, wrong
-feedback, retry/hint state and progress round trips.
+feedback, retry/hint state and progress round trips. The validator checks line
+legality and mate goals; it does not assign a win or draw to a `line` goal.
+
+`tests/teaching/endgames.rs` adds separate chess checks. After each accepted
+winning pawn or trade move, bounded reachability checks every legal defence and
+requires a safe queen against a bare king within 13 more plies, or checkmate.
+The search API finds forced mate after each accepted queen move and draw scores
+for the catching king moves. Tests also check the resulting bare-kings draw,
+opposition geometry, square-rule distances and the authored stalemate trap.
+CPU native-browser tests check locked rows and both prerequisite requirements;
+`tests/training.rs` plays the queen lesson through synthetic input.
 
 ## Window controls and storage
 
