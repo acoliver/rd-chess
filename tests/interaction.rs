@@ -107,6 +107,41 @@ fn select_destinations_deselect_and_illegal_noop() {
 }
 
 #[test]
+fn an_illegal_destination_says_why_and_the_next_valid_action_clears_it() {
+    // The black queen on a5 pins the bishop on d2 to the white king on e1.
+    let (mut driver, view) = fixture("4k3/8/8/q7/8/8/3B4/4K3 w - - 0 1");
+    let game = driver.board().unwrap().game().clone();
+    click(&mut driver, &view, "d2");
+    click(&mut driver, &view, "e3");
+    let status = driver.status_text();
+    assert!(status.contains("bishop is pinned to your king"), "{status}");
+    assert!(status.ends_with("White to move"), "{status}");
+    assert_eq!(driver.selected(), Some(square("d2")));
+    assert_eq!(driver.board().unwrap().game(), &game);
+    assert!(driver.queue().borrow().is_empty());
+    // Along the pin line the bishop may move; the reason goes with the move.
+    click(&mut driver, &view, "c3");
+    assert_eq!(driver.queue().borrow().len(), 1);
+    let status = driver.status_text();
+    assert!(!status.contains("pinned"), "{status}");
+}
+
+#[test]
+fn reselecting_or_deselecting_clears_the_reason() {
+    let (mut driver, view) = fixture(chess3d::rules::INITIAL_FEN);
+    click(&mut driver, &view, "b1");
+    click(&mut driver, &view, "b3");
+    assert!(driver.status_text().contains("knight cannot move there"));
+    click(&mut driver, &view, "g1");
+    assert_eq!(driver.status_text(), "White to move");
+    click(&mut driver, &view, "g3");
+    assert!(driver.status_text().contains("knight cannot move there"));
+    click(&mut driver, &view, "g1");
+    assert_eq!(driver.selected(), None);
+    assert_eq!(driver.status_text(), "White to move");
+}
+
+#[test]
 fn click_commits_one_move_one_batch_and_undo_restart_keep_identities() {
     let (mut driver, view) = fixture(chess3d::rules::INITIAL_FEN);
     let initial = driver.board().unwrap().game().clone();

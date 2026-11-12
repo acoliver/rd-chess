@@ -34,6 +34,20 @@ fn draw_decline_and_resignation_cancel_leave_the_game_playable() {
 }
 
 #[test]
+fn a_refused_move_is_announced_with_its_reason() {
+    let mut driver = fixture("4k3/8/8/q7/8/8/3B4/4K3 w - - 0 1");
+    let at =
+        |name: &str| Square::new(name.as_bytes()[0] - b'a', name.as_bytes()[1] - b'1').unwrap();
+    driver.click_square(Some(at("d2"))).unwrap();
+    driver.click_square(Some(at("e3"))).unwrap();
+    let reason = crate::rules::MoveRefusal::Pinned(crate::PieceKind::Bishop).sentence();
+    assert_eq!(snapshot(&mut driver).announcements[0].text, reason);
+    assert!(driver.status_text().starts_with(&reason));
+    driver.click_square(Some(at("d2"))).unwrap();
+    assert_ne!(snapshot(&mut driver).announcements[0].text, reason);
+}
+
+#[test]
 fn focus_and_activation_follow_shared_turn_and_presentation_rules() {
     let mut driver = fixture(crate::rules::INITIAL_FEN);
     driver

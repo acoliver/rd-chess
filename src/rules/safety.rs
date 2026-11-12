@@ -88,6 +88,11 @@ impl Safety {
         }
     }
 
+    /// Whether the piece on `location` is pinned to its king.
+    pub fn pins(&self, location: u8) -> bool {
+        self.pinned & bit(location) != 0
+    }
+
     pub fn permits(&self, core: &Core, chess_move: LegalMove) -> bool {
         // King moves change the attack target; EP removes a second blocker.
         // These exceptional occupancies still use the complete safety test.
