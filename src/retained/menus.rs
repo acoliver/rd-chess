@@ -64,6 +64,7 @@ pub(super) enum MenuAction {
     Load(u8),
     Markers(bool),
     Overhead(bool),
+    Sound(bool),
     Review,
     ReviewGames,
     ReviewSaved(u8),
@@ -161,6 +162,7 @@ impl BoardDriver {
                             | MenuAction::Level(_)
                             | MenuAction::Markers(_)
                             | MenuAction::Overhead(_)
+                            | MenuAction::Sound(_)
                     ))
             {
                 self.menu_action(command)?;

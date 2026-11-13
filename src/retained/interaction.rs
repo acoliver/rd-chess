@@ -92,6 +92,17 @@ impl BoardDriver {
             .collect()
     }
     pub fn status_text(&self) -> String {
+        let status = self.base_status_text();
+        self.sounds.status().map_or(status.clone(), |warning| {
+            if status.is_empty() {
+                warning.to_owned()
+            } else {
+                format!("{status}\n{warning}")
+            }
+        })
+    }
+
+    fn base_status_text(&self) -> String {
         if let Some(status) = self.review_status()
             && self.pgn.message.is_none()
         {
@@ -349,12 +360,29 @@ Storage error: {error}"
         if self.training_screen() {
             return self.submit_training_move(chess_move);
         }
+        let game = self.board.as_ref().expect("playable board").game();
+        let capture = game.piece_at(chess_move.to()).is_some()
+            || game.en_passant_square() == Some(chess_move.to());
+        let castle = game
+            .piece_at(chess_move.from())
+            .is_some_and(|(_, kind)| kind == crate::PieceKind::King)
+            && (i16::from(chess_move.from().file) - i16::from(chess_move.to().file)).abs() == 2;
         let edits = self
             .board
             .as_mut()
             .expect("playable board")
             .play(chess_move)
             .map_err(|e| e.to_string())?;
+        let cue = match self.board.as_ref().expect("playable board").game().status() {
+            crate::rules::GameStatus::Checkmate { .. } | crate::rules::GameStatus::Draw(_) => {
+                super::sound::Cue::GameEnd
+            }
+            crate::rules::GameStatus::Ongoing { in_check: true, .. } => super::sound::Cue::Check,
+            crate::rules::GameStatus::Ongoing { .. } if capture => super::sound::Cue::Capture,
+            crate::rules::GameStatus::Ongoing { .. } if castle => super::sound::Cue::Castle,
+            crate::rules::GameStatus::Ongoing { .. } => super::sound::Cue::Move,
+        };
+        self.sounds.queue(cue, self.preferences.sound);
         self.enqueue_move(edits)
     }
 

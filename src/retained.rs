@@ -214,6 +214,9 @@ mod review_screen;
 mod save_labels;
 mod save_menus;
 mod saves;
+mod sound;
+#[cfg(test)]
+mod sound_tests;
 mod status;
 mod training;
 mod ui;

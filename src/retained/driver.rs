@@ -44,6 +44,7 @@ pub struct BoardDriver {
     pub(super) generation: u64,
     presented: Option<u64>,
     pub(super) presenting: bool,
+    pub(super) sounds: super::sound::Sounds,
     pub(super) unfocused: bool,
     pub(super) exit: bool,
 }
@@ -107,10 +108,11 @@ impl BoardDriver {
         {
             return Err("game has ended".into());
         }
-        let edits = board
-            .play_uci(uci)
+        let chess_move = board
+            .game()
+            .parse_uci(uci)
             .map_err(|error| format!("invalid UCI move '{uci}': {error}"))?;
-        self.enqueue_move(edits)
+        self.commit_move(chess_move)
     }
     pub fn undo(&mut self) -> Result<(), String> {
         let count = self.undo_plies()?;
@@ -251,6 +253,7 @@ impl RetainedDriver for BoardDriver {
         if self.camera.is_none() {
             self.configure(host.options())?;
         }
+        self.sounds.update(host)?;
         self.viewport = host.size();
         self.view = host.view().map_err(|e| e.to_string())?;
         self.generation = host.accepted_generation();
@@ -292,7 +295,8 @@ impl RetainedDriver for BoardDriver {
     ) -> Result<(), String> {
         match event {
             RetainedEvent::Accessibility(request) => self.accessibility_input(*request)?,
-            RetainedEvent::AudioFinished { .. } | RetainedEvent::AudioStatusChanged { .. } => {}
+            RetainedEvent::AudioFinished { voice } => self.sounds.audio_finished(voice),
+            RetainedEvent::AudioStatusChanged { status } => self.sounds.status_changed(*status),
             RetainedEvent::WorkReady => {
                 self.drain_computer()?;
                 self.drain_review();

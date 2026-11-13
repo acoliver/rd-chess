@@ -85,6 +85,7 @@ fn native_settings_choices_persist_and_set_new_computer_defaults() {
         side: 1,
         markers: false,
         overhead: true,
+        sound: true,
     };
     assert_eq!(driver.settings(), settings);
     assert_eq!(driver.camera_pose().unwrap(), CameraPreset::Overhead.pose());
