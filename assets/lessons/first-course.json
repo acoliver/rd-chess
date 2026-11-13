@@ -773,7 +773,7 @@
           "feedback": {
             "b1c3": "Nc3 develops a piece, but occupies the square needed for this c-pawn plan.",
             "d2d3": "d3 is a sound quieter plan. This exercise practises the two-square d-pawn break.",
-            "f3d4": "Nxd4 is legal, but this task asks for the c-pawn recapture that restores the central pawn pair."
+            "f3d4": "Follow the c3-d4 pawn plan. After Black captures on d4, recapture with the c-pawn to restore the central pawn pair."
           }
         }
       ]

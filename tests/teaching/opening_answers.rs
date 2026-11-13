@@ -225,6 +225,44 @@ fn every_opening_checkpoint_accepts_exactly_the_moves_meeting_its_objective() {
 }
 
 #[test]
+fn italian_knight_feedback_is_accurate_before_and_after_the_pawn_exchange() {
+    let task = tasks("openings.italian").remove(1);
+    for (line, occupant, san) in [
+        ("", None, "Nd4"),
+        ("c2c3", None, "Nd4"),
+        ("c2c3 d2d4", Some((Side::Onyx, PieceKind::Pawn)), "Nxd4"),
+    ] {
+        let prefix: Vec<_> = line.split_whitespace().map(str::to_owned).collect();
+        let mut runner = checkpoint(&task, &prefix);
+        let before = runner.board().clone();
+        assert_eq!(before.piece_at(square("d4")), occupant);
+        let knight_move = before.parse_uci("f3d4").unwrap();
+        assert_eq!(before.to_san(knight_move).unwrap(), san);
+        runner.submit("f3d4").unwrap();
+        let TaskStatus::Wrong(feedback) = runner.status() else {
+            panic!("expected knight-move feedback at {line:?}");
+        };
+        assert!(!feedback.contains("Nxd4"), "{feedback}");
+        assert!(!feedback.contains('x'), "{feedback}");
+        assert!(feedback.contains("Follow the c3-d4 pawn plan."));
+        assert!(feedback.contains("After Black captures on d4, recapture with the c-pawn"));
+        assert!(feedback.contains("restore the central pawn pair"));
+        assert_eq!(runner.board(), &before);
+    }
+    let mut runner = checkpoint(&task, &["c2c3".into(), "d2d4".into()]);
+    let recapture = runner.board().parse_uci("c3d4").unwrap();
+    assert_eq!(runner.board().to_san(recapture).unwrap(), "cxd4");
+    runner.submit("c3d4").unwrap();
+    assert_eq!(runner.status(), &TaskStatus::Completed);
+    for name in ["d4", "e4"] {
+        assert_eq!(
+            runner.board().piece_at(square(name)),
+            Some((Side::Ivory, PieceKind::Pawn))
+        );
+    }
+}
+
+#[test]
 fn opening_prerequisites_tags_and_glossary_are_validated() {
     let course = Course::bundled().unwrap();
     for id in ["italian", "queens-gambit", "pawn-breaks", "queen-sortie"] {
