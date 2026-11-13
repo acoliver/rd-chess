@@ -231,11 +231,7 @@ impl GameUi {
         if let Some(state) = &state {
             self.synchronize_why(state.why, screen)?;
             self.synchronize_study_paragraph(state, screen)?;
-        }
-        if let Some(state) = &state
-            && self.study.as_ref().expect("study widgets").tactics.len() != state.tactics.len()
-        {
-            self.rebuild_tactic_rows(&state.tactics)?;
+            self.synchronize_tactics(state)?;
         }
         let widgets = self.study.as_ref().expect("study widgets");
         if let Some(state) = &state {
@@ -253,12 +249,6 @@ impl GameUi {
                 self.native
                     .set_text(self.native.text_handle(object), label)?;
             }
-            for (&object, label) in widgets.tactics.iter().zip(&state.tactics) {
-                self.native
-                    .set_text(self.native.text_handle(object), label)?;
-            }
-            self.native
-                .set_text(self.native.text_handle(widgets.note), &state.note)?;
             for (&object, enabled) in widgets.controls.iter().zip(state.controls) {
                 self.native
                     .router
@@ -287,6 +277,20 @@ impl GameUi {
         self.study_state = Some((state, screen));
         self.dirty = true;
         Ok(())
+    }
+    /// The tactic rows, rebuilt when the pack's theme list changes length, and the line naming
+    /// what the tactic and band choice covers.
+    fn synchronize_tactics(&mut self, state: &StudyState) -> Result<(), WorldError> {
+        if self.study.as_ref().expect("study widgets").tactics.len() != state.tactics.len() {
+            self.rebuild_tactic_rows(&state.tactics)?;
+        }
+        let widgets = self.study.as_ref().expect("study widgets");
+        for (&object, label) in widgets.tactics.iter().zip(&state.tactics) {
+            self.native
+                .set_text(self.native.text_handle(object), label)?;
+        }
+        self.native
+            .set_text(self.native.text_handle(widgets.note), &state.note)
     }
     fn synchronize_study_paragraph(
         &mut self,
