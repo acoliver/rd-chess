@@ -30,7 +30,7 @@ pub(super) struct Training {
     puzzle_cursor: usize,
     band: Option<&'static str>,
     previous_camera: Option<worldrunner::scene::viewer::OrbitCamera>,
-    pub reply: Option<(ChessState, LegalMove)>,
+    pub last_move: Option<(ChessState, LegalMove)>,
 }
 
 enum Session {
@@ -67,7 +67,7 @@ impl Training {
             highlights: BTreeSet::new(),
             puzzle_cursor: 0,
             band: None,
-            reply: None,
+            last_move: None,
             previous_camera: None,
         })
     }
@@ -77,7 +77,7 @@ impl Training {
         self.panel.clear();
         self.highlights.clear();
         self.annotations.clear();
-        self.reply = None;
+        self.last_move = None;
         self.previous_camera.take()
     }
     fn save_progress(&mut self) {
