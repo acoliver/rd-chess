@@ -1,4 +1,5 @@
 #![deny(clippy::too_many_lines, clippy::too_many_arguments)]
+mod study_scroll;
 use super::*;
 use worldrunner::ui::TextRun;
 
@@ -152,45 +153,6 @@ fn review_moment_preserves_authored_breaks_and_emphasises_san_in_order() {
                 ("Qd4", [0.45, 0.9, 1., 1.]),
                 ("Rxd4", [0.45, 0.9, 1., 1.]),
             ]
-        );
-        assert_bounded(&ui, object, &run);
-    }
-}
-
-#[test]
-fn fixed_panel_marks_overflow_and_recovers_complete_source_after_resize() {
-    let text = format!(
-        "Lesson heading\n{}",
-        "e4 controls the center and frees the bishop. ".repeat(9)
-    );
-    let mut ui = GameUi::new().unwrap();
-    let study = StudyState {
-        lessons: Vec::new(),
-        bands: std::array::from_fn(|_| String::new()),
-        tactics: Vec::new(),
-        note: String::new(),
-        panel: text.clone(),
-        emphasis: vec!["e4".into()],
-        controls: [false, true, true, true, true],
-        why: false,
-    };
-    ui.synchronize_study(Some(study), Screen::Lesson).unwrap();
-    ui.synchronize(state(Screen::Lesson, ReviewUiState::default()), [800, 600])
-        .unwrap();
-    for (viewport, truncated) in [([800, 600], true), ([1200, 900], false), ([800, 600], true)] {
-        ui.overlay("", viewport).unwrap();
-        let (object, run) = run_containing(&ui, "Lesson heading");
-        if truncated {
-            assert!(run.text.ends_with("..."));
-            assert!(text.starts_with(run.text.trim_end_matches('.')));
-            assert!(run.text.len() < text.len());
-        } else {
-            assert_eq!(run.text, text);
-        }
-        assert!(
-            run.spans
-                .iter()
-                .all(|span| span.range.end <= run.text.len())
         );
         assert_bounded(&ui, object, &run);
     }

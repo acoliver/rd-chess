@@ -152,8 +152,11 @@ draws.
 Lesson and puzzle rings and arrows append coordinates to the live status.
 Hints name the piece and square at the second level, then the suggested move at
 the third level. Earlier hints do not reveal those coordinates. Review and Why?
-arrows do not yet append separate coordinate descriptions to the live status;
-their explanation text remains available in the study and review panels.
+arrows append their coordinates too, built from the arrows that are drawn, for
+example "Better move arrow: d2 to d4. Threat arrow: f5 to f2". The description
+goes when the arrows do, after a move, an undo or leaving the screen. Selecting a
+piece and clicking a square it cannot reach puts the reason in the status line
+and the live status, for example "The bishop is pinned to your king".
 
 The engine currently exposes editable text as role Text with only a Focus action.
 It cannot represent editable values, caret or selection, or accept semantic
@@ -651,16 +654,16 @@ after the named move, including searched replies and alternatives; the original
 record stays unchanged. At engine revision `42d1ac5c`, native accessibility exposes
 paragraph text but has no per-span link role or link action identity.
 
-Review moments and details retain their existing wheel scrolling and size the
-scroll content from the engine's full text height. The study/Why? panel has no
-text scrolling or paging control. When its measured content exceeds the fixed
-height, it shows the fitting prefix followed by `...` and prints a truncation
-notice to stderr. Resizing measures the complete source again, so a wider panel
-can restore omitted text. The engine has no automatic ellipsis and accepts no
-U+2026 ellipsis character, so the game uses three ASCII periods. Engine spans
-provide colour only, without bold, italic or mixed font sizes within a paragraph.
-CPU tests cover ordered spans, authored breaks, line and glyph bounds, resize
-recovery and scrolling to the final review line at 800x600 and 1200x900. Metal
+Review moments, review details and the study/Why? panel share engine scroll
+viewports sized from the full measured text height. Use the wheel over the text,
+Tab to focus the study viewport, or click its plain text area; Up/Down scroll by
+one wheel line and PageUp/PageDown by one viewport while it or a link inside it
+has focus. Next starts the new step at the top. Resizing reflows the complete
+source and clamps the offset to the new bounds. Links remain focusable and
+clickable at their scrolled positions. Engine spans provide colour only, without
+bold, italic or mixed font sizes within a paragraph. CPU tests cover ordered
+spans, authored breaks, line and glyph bounds, wheel and keyboard scrolling,
+Next reset, resize clamping and lower links at 800x600 and 1200x900. Metal
 reading and rendering checks remain separate.
 
 Native menu and study panels use a shared alpha of 1.0 so the board cannot show
