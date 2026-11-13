@@ -20,6 +20,9 @@ fn every_value_flag_is_recognized_before_requiring_its_value() {
         "--lesson",
         "--puzzle",
         "--pgn-check",
+        "--review-pgn",
+        "--review-game",
+        "--review-side",
     ] {
         assert_failure(&cli().arg(flag).output().unwrap(), "requires a value");
     }
