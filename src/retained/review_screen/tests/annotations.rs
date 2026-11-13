@@ -102,3 +102,84 @@ fn why_does_not_label_a_quiet_search_reply_as_a_threat() {
         |a| !matches!(&a.primitive, AnnotationPrimitive::Label { run, .. } if run.text == "Threat")
     ));
 }
+
+/// The live status as the screen reader receives it.
+fn live(driver: &mut BoardDriver) -> String {
+    driver.sync_menu_ui().unwrap();
+    driver
+        .ui
+        .as_mut()
+        .unwrap()
+        .semantic_update([800, 600])
+        .unwrap()
+        .announcements
+        .first()
+        .map(|announcement| announcement.text.clone())
+        .unwrap_or_default()
+}
+fn words(mv: LegalMove) -> String {
+    format!(
+        "{} to {}",
+        crate::retained::announcements::square_name(mv.from()),
+        crate::retained::announcements::square_name(mv.to())
+    )
+}
+
+#[test]
+fn the_live_status_names_the_review_arrows_and_drops_them_with_the_arrows() {
+    let (mut driver, mut host) = setup();
+    open(&mut driver);
+    analyze(&mut driver, &mut host);
+    live(&mut driver);
+    driver.handle_review_action(MenuAction::Moment(0)).unwrap();
+    let moment = driver.review_report().unwrap().moments[0].clone();
+    let expected = format!(
+        "Better move arrow: {}. Threat arrow: {}",
+        words(moment.better),
+        words(moment.refutation.moves[0])
+    );
+    let text = live(&mut driver);
+    assert!(text.ends_with(&format!(". {expected}")), "{text}");
+    driver.seek_review(0).unwrap();
+    let text = live(&mut driver);
+    assert!(!text.contains("arrow:"), "{text}");
+}
+
+#[test]
+fn the_live_status_names_the_why_arrows_and_undo_clears_them() {
+    let (mut driver, _) = setup();
+    driver.undo().unwrap();
+    driver.undo().unwrap();
+    let state = driver.board().unwrap().game().clone();
+    let mv = state.parse_uci("d1d4").unwrap();
+    driver.play_uci("d1d4").unwrap();
+    let explanation =
+        crate::teaching::explain_reply(&state, mv, crate::teaching::Budget::default()).unwrap();
+    live(&mut driver);
+    driver.training_action(MenuAction::Why).unwrap();
+    let expected = format!(
+        "Better move arrow: {}. Threat arrow: {}",
+        words(explanation.alternative_line.unwrap()[0]),
+        words(explanation.line[1])
+    );
+    let text = live(&mut driver);
+    assert!(text.ends_with(&format!(". {expected}")), "{text}");
+    driver.undo().unwrap();
+    let text = live(&mut driver);
+    assert!(!text.contains("arrow:"), "{text}");
+}
+
+#[test]
+fn unlabelled_arrows_get_no_review_description() {
+    let palette = [0., 0., 1., 1.];
+    let at = |file, rank| crate::Square::new(file, rank).unwrap();
+    let plain = [crate::retained::annotations::arrow(
+        at(3, 1),
+        at(3, 3),
+        palette,
+    )];
+    assert_eq!(
+        crate::retained::annotations::labelled_arrow_description(&plain),
+        ""
+    );
+}

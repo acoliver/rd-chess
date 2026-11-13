@@ -1,12 +1,66 @@
 use super::{BoardDriver, ComputerGame, RetainedBoard, Screen, viewer_options};
-use crate::{CameraPreset, Side, rules::ChessState};
+use crate::{CameraPreset, Side, Square, rules::ChessState, teaching::AnnotationPalette};
+use glam::Vec3;
 use std::time::{Duration, Instant};
 use worldrunner::{
     scene::viewer::RetainedHost,
-    ui::{UiAccessAction, UiAccessRequest},
+    ui::{
+        UiAccessAction, UiAccessRequest,
+        plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive},
+    },
 };
 
 const CAPTURE: &str = "6k1/8/8/8/8/8/q7/R5K1 w - - 0 1";
+
+fn assert_play_marks(driver: &BoardDriver) {
+    let expected = if driver.screen() == Screen::Play {
+        expected_play_marks(driver.board().unwrap().game())
+    } else {
+        Vec::new()
+    };
+    let actual: Vec<_> = driver
+        .board_annotations()
+        .into_iter()
+        .map(|annotation| annotation.primitive)
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+fn expected_play_marks(game: &ChessState) -> Vec<AnnotationPrimitive> {
+    let palette = AnnotationPalette::bundled().unwrap();
+    let mut marks = Vec::new();
+    if let Some(mv) = game.last_move() {
+        for square in [mv.from(), mv.to()] {
+            marks.push(AnnotationPrimitive::Circle {
+                centre: board_point(square, [0., 0.]),
+                radius: 20.,
+                thickness: Some(3.),
+                colour: palette.last_move,
+                segments: 64,
+            });
+        }
+    }
+    if let Some(king) = game.checked_king() {
+        let corners = [[-0.45, -0.45], [0.45, -0.45], [0.45, 0.45], [-0.45, 0.45]];
+        for index in 0..4 {
+            marks.push(AnnotationPrimitive::Line {
+                from: board_point(king, corners[index]),
+                to: board_point(king, corners[(index + 1) % 4]),
+                width: 4.,
+                colour: palette.check,
+            });
+        }
+    }
+    marks
+}
+
+fn board_point(square: Square, offset: [f32; 2]) -> AnnotationPoint {
+    AnnotationPoint::World(Vec3::new(
+        f32::from(square.file) - 3.5 + offset[0],
+        f32::from(square.rank) - 3.5 + offset[1],
+        0.065,
+    ))
+}
 
 fn assert_no_squares(text: &str) {
     for file in b'a'..=b'h' {
@@ -205,7 +259,10 @@ fn wait_completion(
 #[test]
 fn hint_capture_escalates_without_changing_position_and_clears_on_move() {
     use super::annotations::{arrow, ring};
-    let (mut driver, mut host) = setup(CAPTURE);
+    let (mut driver, mut host) = setup("6k1/8/8/8/8/8/q7/R5K1 b - - 0 1");
+    driver.play_uci("g8h8").unwrap();
+    assert_play_marks(&driver);
+    assert_eq!(driver.board_annotations().len(), 2);
     let before = driver.board().unwrap().game().clone();
     let mv = before.parse_uci("a1a2").unwrap();
     let colour = driver.training.as_ref().unwrap().palette.suggestion;
@@ -230,7 +287,24 @@ fn hint_capture_escalates_without_changing_position_and_clears_on_move() {
     }
     driver.play_uci("a1a2").unwrap();
     assert!(driver.panel_text().is_empty());
+    assert_play_marks(&driver);
+}
+
+#[test]
+fn text_only_hint_replaces_check_marks_and_clearing_restores_them() {
+    let (mut driver, mut host) = setup("6k1/8/8/8/8/8/q7/R5K1 b - - 0 1");
+    driver.play_uci("a2a1").unwrap();
+    assert_play_marks(&driver);
+    let marks = driver.board_annotations();
+    assert_eq!(marks.len(), 6);
+    press_hint(&mut driver);
+    finish_hint(&mut driver, &mut host);
     assert!(driver.board_annotations().is_empty());
+    assert_no_squares(driver.panel_text());
+    driver.hint_changed();
+    assert!(driver.panel_text().is_empty());
+    assert_play_marks(&driver);
+    assert_eq!(driver.board_annotations(), marks);
 }
 
 #[test]
@@ -260,6 +334,8 @@ fn hint_quiet_position_uses_limited_search_wording() {
 fn hint_late_result_after_undo_is_discarded() {
     let (mut driver, mut host) = setup(crate::rules::INITIAL_FEN);
     driver.play_uci("e2e4").unwrap();
+    let before = driver.board().unwrap().game().clone();
+    driver.play_uci("e7e5").unwrap();
     press_hint(&mut driver);
     driver.advance_hint(&mut host).unwrap();
     let completion = wait_completion(&driver);
@@ -268,9 +344,9 @@ fn hint_late_result_after_undo_is_discarded() {
     assert!(!driver.hint_completion(&completion));
     driver.accept_hint(completion).unwrap();
     driver.drain_computer().unwrap();
-    assert_eq!(driver.board().unwrap().game(), &ChessState::initial());
+    assert_eq!(driver.board().unwrap().game(), &before);
     assert!(driver.panel_text().is_empty());
-    assert!(driver.board_annotations().is_empty());
+    assert_play_marks(&driver);
 }
 
 #[test]
@@ -365,8 +441,8 @@ fn hint_late_results_after_move_restart_load_and_leaving_are_discarded() {
         let root = tempfile::tempdir().unwrap();
         let (mut driver, mut host) = setup(crate::rules::INITIAL_FEN);
         driver.open_store(root.path().to_path_buf());
-        driver.save_game(1).unwrap();
         driver.play_uci("e2e4").unwrap();
+        driver.save_game(1).unwrap();
         press_hint(&mut driver);
         driver.advance_hint(&mut host).unwrap();
         let completion = wait_completion(&driver);
@@ -388,7 +464,7 @@ fn hint_late_results_after_move_restart_load_and_leaving_are_discarded() {
         if action != "lessons" {
             assert!(driver.panel_text().is_empty());
         }
-        assert!(driver.board_annotations().is_empty());
+        assert_play_marks(&driver);
         assert!(!driver.status_text().contains("Hint:"));
     }
 }

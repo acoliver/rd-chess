@@ -30,12 +30,16 @@ mod notation;
 mod optimization_tests;
 mod outcome;
 pub mod pgn;
+mod refusal;
+#[cfg(test)]
+mod refusal_tests;
 mod safety;
 mod transition;
 mod validation;
 
 pub use fen::FenError;
 pub use outcome::{DrawClaims, DrawReason, GameStatus};
+pub use refusal::{CastlingRefusal, MoveRefusal};
 
 pub const INITIAL_FEN: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -174,6 +178,15 @@ impl ChessState {
     }
     pub fn in_check(&self) -> bool {
         self.core.in_check(self.core.side)
+    }
+    /// The king of the side to move, when that king is in check.
+    pub fn checked_king(&self) -> Option<Square> {
+        self.in_check()
+            .then(|| square(self.core.kings[board::side_index(self.core.side)]))
+    }
+    /// The most recent committed move, which `undo` would take back.
+    pub fn last_move(&self) -> Option<LegalMove> {
+        self.undo.last().map(|snapshot| snapshot.chess_move)
     }
 
     /// Invalid editor square coordinates return `None`, without indexing the board.
