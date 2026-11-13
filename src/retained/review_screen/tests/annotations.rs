@@ -155,7 +155,6 @@ fn the_live_status_names_the_why_arrows_and_undo_clears_them() {
     driver.play_uci("d1d4").unwrap();
     let explanation =
         crate::teaching::explain_reply(&state, mv, crate::teaching::Budget::default()).unwrap();
-    driver.training.as_mut().unwrap().reply = Some((state, mv));
     live(&mut driver);
     driver.training_action(MenuAction::Why).unwrap();
     let expected = format!(

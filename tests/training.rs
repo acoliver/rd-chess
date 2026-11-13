@@ -1,10 +1,15 @@
 #![cfg(feature = "viewer")]
 use chess3d::{
-    CameraPreset,
-    retained::{BoardDriver, RetainedBoard, viewer_options},
+    CameraPreset, Square,
+    retained::{BoardDriver, RetainedBoard, Screen, viewer_options},
     rules::ChessState,
+    teaching::AnnotationPalette,
 };
-use worldrunner::scene::viewer::{KeyCode, LogicalKey, RetainedInput};
+use glam::Vec3;
+use worldrunner::{
+    scene::viewer::{KeyCode, LogicalKey, RetainedInput},
+    ui::plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive},
+};
 
 fn fixture() -> BoardDriver {
     let board = RetainedBoard::new(ChessState::initial(), 42).unwrap();
@@ -52,22 +57,21 @@ fn why_uses_black_move_title_and_clears_on_undo_restart_and_load() {
     why(&mut driver);
     assert!(driver.panel_text().starts_with("Black's move e5\n"));
     driver.undo().unwrap();
-    assert!(driver.panel_text().is_empty());
-    assert!(driver.board_annotations().is_empty());
+    assert_cleared(&driver);
     why(&mut driver);
     assert!(driver.panel_text().starts_with("White's move e4\n"));
     driver.play_uci("e7e5").unwrap();
     why(&mut driver);
     driver.restart().unwrap();
+    assert_cleared(&driver);
     why(&mut driver);
-    assert!(driver.panel_text().is_empty());
+    assert_cleared(&driver);
     key(&mut driver, "escape");
     driver.play_uci("e2e4").unwrap();
     why(&mut driver);
     driver.load_game(1).unwrap();
     why(&mut driver);
-    assert!(driver.panel_text().is_empty());
-    assert!(driver.board_annotations().is_empty());
+    assert_cleared(&driver);
 }
 
 fn playable(fen: &str) -> BoardDriver {
@@ -102,12 +106,21 @@ fn click(driver: &mut BoardDriver, point: [f64; 2]) {
 
 #[test]
 fn why_explains_a_two_player_hanging_queen_and_publishes_both_arrows() {
-    use worldrunner::ui::plan::ui::annotations::AnnotationPrimitive;
     let mut driver = playable("3r3k/8/8/8/8/8/8/3Q2K1 w - - 0 1");
     driver.play_uci("d1d4").unwrap();
+    assert_cleared(&driver);
+    let play_marks = driver.board_annotations();
+    assert_eq!(play_marks.len(), 6);
     why(&mut driver);
     assert!(driver.panel_text().starts_with("White's move Qd4+\n"));
     assert!(driver.panel_text().contains("queen on d4 hanging"));
+    assert_explanation_arrows(&driver);
+    why(&mut driver);
+    assert_cleared(&driver);
+    assert_eq!(driver.board_annotations(), play_marks);
+}
+
+fn assert_explanation_arrows(driver: &BoardDriver) {
     let annotations = driver.board_annotations();
     assert_eq!(annotations.len(), 4);
     for (index, text) in [(1, "Better"), (3, "Threat")] {
@@ -119,9 +132,6 @@ fn why_explains_a_two_player_hanging_queen_and_publishes_both_arrows() {
             matches!(&annotations[index].primitive, AnnotationPrimitive::Label { run, .. } if run.text == text)
         );
     }
-    why(&mut driver);
-    assert!(driver.panel_text().is_empty());
-    assert!(driver.board_annotations().is_empty());
 }
 
 #[test]
@@ -145,7 +155,7 @@ fn why_keeps_computer_reply_text_and_names_the_humans_move() {
         format!("Why Nf3?\n{}", expected.sentences.join("\n"))
     );
     driver.play_uci("g8f6").unwrap();
-    assert!(driver.panel_text().is_empty());
+    assert_cleared(&driver);
     why(&mut driver);
     assert!(driver.panel_text().starts_with("Your move Nf6\n"));
 }
@@ -155,7 +165,7 @@ fn why_before_any_move_is_absent_and_does_not_report_an_error() {
     let mut driver = playable(chess3d::rules::INITIAL_FEN);
     why(&mut driver);
     assert_eq!(driver.screen(), chess3d::retained::Screen::InGameMenu);
-    assert!(driver.panel_text().is_empty());
+    assert_cleared(&driver);
     assert!(!driver.status_text().contains("error"));
 }
 
@@ -163,14 +173,60 @@ const QUEEN_FEN: &str = "3r3k/8/8/8/8/8/8/3Q2K1 w - - 0 1";
 
 fn assert_cleared(driver: &BoardDriver) {
     assert!(driver.panel_text().is_empty());
-    assert!(driver.board_annotations().is_empty());
+    let expected = if driver.screen() == Screen::Play {
+        expected_play_marks(driver.board().unwrap().game())
+    } else {
+        Vec::new()
+    };
+    let actual: Vec<_> = driver
+        .board_annotations()
+        .into_iter()
+        .map(|annotation| annotation.primitive)
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+fn expected_play_marks(game: &ChessState) -> Vec<AnnotationPrimitive> {
+    let palette = AnnotationPalette::bundled().unwrap();
+    let mut marks = Vec::new();
+    if let Some(mv) = game.last_move() {
+        for square in [mv.from(), mv.to()] {
+            marks.push(AnnotationPrimitive::Circle {
+                centre: board_point(square, [0., 0.]),
+                radius: 20.,
+                thickness: Some(3.),
+                colour: palette.last_move,
+                segments: 64,
+            });
+        }
+    }
+    if let Some(king) = game.checked_king() {
+        let corners = [[-0.45, -0.45], [0.45, -0.45], [0.45, 0.45], [-0.45, 0.45]];
+        for index in 0..4 {
+            marks.push(AnnotationPrimitive::Line {
+                from: board_point(king, corners[index]),
+                to: board_point(king, corners[(index + 1) % 4]),
+                width: 4.,
+                colour: palette.check,
+            });
+        }
+    }
+    marks
+}
+
+fn board_point(square: Square, offset: [f32; 2]) -> AnnotationPoint {
+    AnnotationPoint::World(Vec3::new(
+        f32::from(square.file) - 3.5 + offset[0],
+        f32::from(square.rank) - 3.5 + offset[1],
+        0.065,
+    ))
 }
 
 fn show_queen_explanation(driver: &mut BoardDriver) -> String {
     driver.play_uci("d1d4").unwrap();
     why(driver);
     assert!(!driver.panel_text().is_empty());
-    assert!(!driver.board_annotations().is_empty());
+    assert_explanation_arrows(driver);
     driver.panel_text().to_owned()
 }
 
@@ -205,7 +261,7 @@ fn why_survives_computer_takeback_with_the_computers_title() {
     driver.play_uci("d4d5").unwrap();
     why(&mut driver);
     assert!(!driver.panel_text().is_empty());
-    assert!(!driver.board_annotations().is_empty());
+    assert_explanation_arrows(&driver);
     driver.undo().unwrap();
     assert_cleared(&driver);
     assert_eq!(driver.board().unwrap().game().record().1, ["d1d4"]);
