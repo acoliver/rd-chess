@@ -32,6 +32,7 @@ impl SearchTimers {
 }
 impl BoardDriver {
     pub(in crate::retained) fn computer_changed(&mut self) {
+        self.hint_changed();
         if let Some(timers) = self.computer.as_mut().and_then(super::Computer::changed) {
             self.retire_search_timers(timers);
         }

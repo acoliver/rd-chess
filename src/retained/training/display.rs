@@ -142,6 +142,9 @@ impl BoardDriver {
         }
     }
     pub(in crate::retained) fn explain_last_move(&mut self) -> Result<(), String> {
+        if self.hint_status().is_some() {
+            self.hint_changed();
+        }
         let computer = self.computer_game();
         let training = self.training.as_mut().expect("training");
         if !training.panel.is_empty() && training.session.is_none() {

@@ -9,6 +9,7 @@ fn state(screen: Screen, review: ReviewUiState) -> UiState {
         promotion: false,
         claim: false,
         undo: false,
+        hint: None,
         continuation: None,
         settings: super::super::persistence::GameSettings::default(),
         labels: std::array::from_fn(|_| "Empty".into()),

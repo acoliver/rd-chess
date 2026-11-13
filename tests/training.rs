@@ -313,6 +313,21 @@ fn assert_explanation_arrows(driver: &BoardDriver) {
 }
 
 #[test]
+fn text_only_why_replaces_play_marks_until_the_explanation_clears() {
+    let mut driver = playable(chess3d::rules::INITIAL_FEN);
+    driver.play_uci("e2e4").unwrap();
+    assert_cleared(&driver);
+    let marks = driver.board_annotations();
+    assert_eq!(marks.len(), 2);
+    why(&mut driver);
+    assert!(driver.panel_text().starts_with("White's move e4\n"));
+    assert!(driver.board_annotations().is_empty());
+    why(&mut driver);
+    assert_cleared(&driver);
+    assert_eq!(driver.board_annotations(), marks);
+}
+
+#[test]
 fn why_keeps_computer_reply_text_and_names_the_humans_move() {
     use chess3d::{
         Side,

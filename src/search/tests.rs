@@ -1,4 +1,20 @@
 #[test]
+fn cancellable_neutral_search_matches_analysis_and_honours_host_cancellation() {
+    let state = ChessState::initial();
+    let limits = Limits {
+        nodes: 5_000,
+        depth: Some(2),
+    };
+    let expected = Search::new(4096).analyze(&state, limits, &AtomicBool::new(false));
+    let actual = Search::new(4096).analyze_cancellable(&state, limits, &|| false);
+    assert_eq!(actual, expected);
+    let stopped = Search::new(4096).analyze_cancellable(&state, limits, &|| true);
+    assert_eq!(stopped.completed_depth, 0);
+    assert_eq!(stopped.nodes, 0);
+    assert_eq!(state, ChessState::initial());
+}
+
+#[test]
 fn restricted_root_matches_exact_full_width_search_and_rejects_illegal_moves() {
     let state = ChessState::initial();
     let limits = Limits {
