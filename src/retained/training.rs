@@ -33,7 +33,7 @@ pub(super) struct Training {
     themes: Vec<PuzzleTheme>,
     tactic: usize,
     previous_camera: Option<worldrunner::scene::viewer::OrbitCamera>,
-    pub reply: Option<(ChessState, LegalMove)>,
+    pub last_move: Option<(ChessState, LegalMove)>,
 }
 
 enum Session {
@@ -73,7 +73,7 @@ impl Training {
             puzzle_cursor: 0,
             band: None,
             tactic: 0,
-            reply: None,
+            last_move: None,
             previous_camera: None,
         })
     }
@@ -83,7 +83,7 @@ impl Training {
         self.panel.clear();
         self.highlights.clear();
         self.annotations.clear();
-        self.reply = None;
+        self.last_move = None;
         self.previous_camera.take()
     }
     fn matches_choice(&self, puzzle: &Puzzle) -> bool {

@@ -44,7 +44,7 @@ impl BoardDriver {
             panel: training.panel.clone(),
             emphasis: training.emphasis.clone(),
             controls: controls(training),
-            why: training.reply.is_some()
+            why: training.last_move.is_some()
                 && matches!(
                     self.screen(),
                     Screen::Play | Screen::InGameMenu | Screen::GameOver
@@ -57,7 +57,7 @@ impl BoardDriver {
             .board()
             .map(super::super::RetainedBoard::game)
             .into_iter()
-            .chain(training.reply.as_ref().map(|(state, _)| state));
+            .chain(training.last_move.as_ref().map(|(state, _)| state));
         let mut moves = training.feedback_moves.clone();
         for position in positions {
             moves.extend(
@@ -117,28 +117,59 @@ impl BoardDriver {
     pub(in crate::retained) fn clear_explanation(&mut self) {
         if let Some(training) = &mut self.training {
             training.annotations.clear();
-            training.reply = None;
             if training.session.is_none() {
                 training.panel.clear();
             }
         }
     }
-    pub(in crate::retained) fn explain_computer_reply(&mut self) -> Result<(), String> {
+    pub(in crate::retained) fn refresh_last_move(&mut self) {
+        let last_move = if self.training_screen() {
+            None
+        } else {
+            self.board.as_ref().and_then(|board| {
+                let (_, moves) = board.game().record();
+                let uci = moves.last()?;
+                let mut before = board.game().clone();
+                before.undo().expect("recorded move has undo history");
+                let chess_move = before
+                    .parse_uci(uci)
+                    .expect("recorded move is legal in its pre-move state");
+                Some((before, chess_move))
+            })
+        };
+        if let Some(training) = &mut self.training {
+            training.last_move = last_move;
+        }
+    }
+    pub(in crate::retained) fn explain_last_move(&mut self) -> Result<(), String> {
+        let computer = self.computer_game();
         let training = self.training.as_mut().expect("training");
         if !training.panel.is_empty() && training.session.is_none() {
             training.panel.clear();
             training.annotations.clear();
             return Ok(());
         }
-        let (state, mv) = training
-            .reply
-            .as_ref()
-            .ok_or("no computer reply to explain")?;
+        let Some((state, mv)) = training.last_move.as_ref() else {
+            return Ok(());
+        };
+        let computer_move = computer.is_some_and(|c| c.human() != state.side_to_move());
+        let explain = if computer_move {
+            crate::teaching::explain_reply
+        } else {
+            crate::teaching::explain_move
+        };
         let explanation =
-            crate::teaching::explain_reply(state, *mv, crate::teaching::Budget::default())
-                .map_err(|e| e.to_string())?;
+            explain(state, *mv, crate::teaching::Budget::default()).map_err(|e| e.to_string())?;
         let san = state.to_san(*mv).map_err(|e| e.to_string())?;
-        training.panel = format!("Why {san}?\n{}", explanation.sentences.join("\n"));
+        let title = if computer_move {
+            format!("Why {san}?")
+        } else if computer.is_some() {
+            format!("Your move {san}")
+        } else {
+            let side = super::super::status::side_name(state.side_to_move());
+            format!("{side}'s move {san}")
+        };
+        training.panel = format!("{title}\n{}", explanation.sentences.join("\n"));
         training.emphasis = state
             .legal_moves()
             .into_iter()

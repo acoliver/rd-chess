@@ -26,7 +26,7 @@ impl BoardDriver {
             MenuAction::StudyRetry => self.study_retry()?,
             MenuAction::StudyExit => self.exit_study()?,
             MenuAction::Why => {
-                self.explain_computer_reply()?;
+                self.explain_last_move()?;
                 self.transition(Screen::Play)?;
             }
             _ => unreachable!("teaching action"),
