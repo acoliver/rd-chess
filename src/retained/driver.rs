@@ -89,6 +89,7 @@ impl BoardDriver {
                 + 1;
             self.markers.base = self.markers.base.max(68);
         }
+        self.refresh_last_move();
         self.refresh_game_over()?;
         self.sync_menu_ui()
     }
@@ -98,7 +99,7 @@ impl BoardDriver {
     pub fn play_uci(&mut self, uci: &str) -> Result<(), String> {
         let board = self
             .board
-            .as_mut()
+            .as_ref()
             .ok_or("editor scenes have no legal game")?;
         if self.menus.result.is_some()
             || !matches!(
@@ -112,7 +113,7 @@ impl BoardDriver {
             .game()
             .parse_uci(uci)
             .map_err(|error| format!("invalid UCI move '{uci}': {error}"))?;
-        self.commit_move(chess_move)
+        self.play_move(chess_move)
     }
     pub fn undo(&mut self) -> Result<(), String> {
         let count = self.undo_plies()?;

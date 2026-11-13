@@ -28,6 +28,9 @@ const VALUE_FLAGS: &[&str] = &[
     "--lesson",
     "--puzzle",
     "--pgn-check",
+    "--review-pgn",
+    "--review-game",
+    "--review-side",
 ];
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -58,6 +61,9 @@ pub struct Options {
     pub lesson: Option<String>,
     pub puzzle: Option<String>,
     pub pgn_check: Option<PathBuf>,
+    pub review_pgn: Option<PathBuf>,
+    pub review_game: Option<usize>,
+    pub review_side: Option<chess3d::Side>,
 }
 
 impl Options {
@@ -84,6 +90,9 @@ impl Options {
             lesson: None,
             puzzle: None,
             pgn_check: None,
+            review_pgn: None,
+            review_game: None,
+            review_side: None,
         }
     }
 
@@ -138,6 +147,9 @@ impl Options {
         match flag {
             "--load" => self.load = Some(PathBuf::from(value)),
             "--pgn-check" => self.pgn_check = Some(PathBuf::from(value)),
+            "--review-pgn" => self.review_pgn = Some(PathBuf::from(value)),
+            "--review-game" => self.review_game = Some(text.parse()?),
+            "--review-side" => self.review_side = Some(parse_side(&text)?),
             "--data-dir" => self.data_dir = Some(PathBuf::from(value)),
             "--save" => self.save = Some(PathBuf::from(value)),
             "--capture" => self.capture = Some(PathBuf::from(value)),
@@ -205,6 +217,9 @@ impl Options {
         if self.pgn_check.is_some() && flags.iter().any(|flag| flag != "--pgn-check") {
             return Err("--pgn-check cannot be combined with other modes/options".into());
         }
+        if self.validate_review_pgn(flags)? {
+            return Ok(());
+        }
         if self.explain_verbose && self.explain.is_none() {
             return Err("--explain-verbose requires --explain".into());
         }
@@ -238,6 +253,26 @@ impl Options {
             return Err(message.into());
         }
         Ok(())
+    }
+
+    fn validate_review_pgn(&self, flags: &[String]) -> Result<bool> {
+        if self.review_pgn.is_none() && self.review_game.is_some() {
+            return Err("--review-game requires --review-pgn".into());
+        }
+        if self.review_pgn.is_none() && self.review_side.is_some() {
+            return Err("--review-side requires --review-pgn".into());
+        }
+        if self.review_game == Some(0) {
+            return Err("--review-game must be at least 1".into());
+        }
+        if self.review_pgn.is_some()
+            && flags.iter().any(|flag| {
+                !["--review-pgn", "--review-game", "--review-side"].contains(&flag.as_str())
+            })
+        {
+            return Err("--review-pgn cannot be combined with other inspection, play, editor or rendering options".into());
+        }
+        Ok(self.review_pgn.is_some())
     }
 
     fn validate(&self) -> Result<()> {
@@ -282,6 +317,14 @@ impl Options {
     }
 }
 
+fn parse_side(text: &str) -> Result<chess3d::Side> {
+    match text {
+        "white" => Ok(chess3d::Side::Ivory),
+        "black" => Ok(chess3d::Side::Onyx),
+        _ => Err("--review-side must be white or black".into()),
+    }
+}
+
 fn print_help() {
     println!(
         "chess3d [--load position.json] [--save position.json] [--moves \"e2e4 e7e5\"]\n\
@@ -297,9 +340,9 @@ fn print_help() {
         --explain <fen> <uci> prints a CPU-only verified explanation.\n\
         --explain-verbose adds developer diagnostics; no other options may accompany --explain.\n\
         --pgn-check file.pgn validates games and prints final FEN/result without a GPU.\n\
-        --moves applies legal UCI moves from the initial game; --load is editor-only.\n\
+        --review-pgn file.pgn [--review-game N] [--review-side white|black] reviews a game. --moves applies legal UCI moves from the initial game; --load is editor-only.\n\
         --review-moves \"e2e4 e7e5\" [--review-fen \"FEN\"] prints CPU-only neutral review.\n\
-        Review moments use the initial side to move; PGN --review is not available yet.\n\
+        Review moments use the initial side to move unless --review-side is specified.\n\
         CPU inspection modes are exclusive; no game/editor/rendering or --data-dir options.\n\
         Only --inspect-title accepts --width/--height to resolve layout; it rejects --view.\n\
         --save writes the current position before capture/window; camera orbit is not saved."
