@@ -2,10 +2,38 @@
 mod tests;
 
 impl super::NativeUi {
+    pub(super) fn paragraph_viewport(
+        &self,
+        object: ObjectHandle,
+    ) -> Result<ObjectHandle, WorldError> {
+        let mut ancestor = self.world.parent(object)?;
+        while let Some(parent) = ancestor {
+            if self.router.layout.scrolls.contains_key(&parent) {
+                return Ok(parent);
+            }
+            ancestor = self.world.parent(parent)?;
+        }
+        unreachable!("paragraphs belong to scroll viewports");
+    }
+
+    pub(super) fn clamp_scrolls(&mut self, viewport: [u32; 2]) -> Result<(), WorldError> {
+        let layout = self
+            .world
+            .ui_layout_with(viewport.into(), &self.router.layout)?;
+        for (view, scroll) in self.router.layout.scrolls.clone() {
+            if layout.rect(view).is_some() {
+                self.router
+                    .layout
+                    .scroll_to(&layout, view, scroll.offset())?;
+            }
+        }
+        Ok(())
+    }
+
     pub(super) fn fit_scroll_paragraph(
         &mut self,
         object: ObjectHandle,
-        height: f32,
+        size: glam::Vec2,
     ) -> Result<(), WorldError> {
         let parent = self
             .world
@@ -17,7 +45,7 @@ impl super::NativeUi {
             else {
                 unreachable!("paragraph rectangle");
             };
-            transform.size_delta.y = height;
+            transform.size_delta = size;
             self.world
                 .set_component(handle, ComponentDesc::RectTransform(transform))?;
         }
