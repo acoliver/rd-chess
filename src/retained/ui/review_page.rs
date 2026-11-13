@@ -12,6 +12,8 @@ pub(in crate::retained) struct ReviewUiState {
     pub message: String,
     pub emphasis: Vec<String>,
     pub related_lesson: bool,
+    /// The reviewed side when it may be switched; `None` for computer games.
+    pub side: Option<crate::Side>,
     pub finished: [Option<String>; 4],
 }
 #[derive(Default)]
@@ -49,14 +51,14 @@ impl GameUi {
                 ("End", MenuAction::ReviewEnd),
             ],
         )?;
-        let list = self.review_scroll(panel, [290., 94.], [0., 122.])?;
+        let list = self.paragraph_scroll(panel, [290., 94.], [0., 122.])?;
         self.review_widgets.moves = Some(list);
         self.native
             .router
             .semantics
             .insert(list, worldrunner::ui::UiSemantics::label("Moves"));
         self.bindings.insert(list, Vec::new());
-        let moments = self.review_scroll(panel, [290., 150.], [0., -6.])?;
+        let moments = self.paragraph_scroll(panel, [290., 150.], [0., -6.])?;
         self.native.router.semantics.insert(
             moments,
             worldrunner::ui::UiSemantics::label("Teachable moments"),
@@ -88,12 +90,15 @@ impl GameUi {
                 ("Return to line", MenuAction::ReviewReturn),
             ],
         )?;
-        let text = self.review_scroll(panel, [290., 30.], [0., -178.])?;
+        let text = self.paragraph_scroll(panel, [290., 30.], [0., -178.])?;
         self.review_widgets.message = Some(self.native.text(text, "", [290., 0.], [0., 0.])?);
         self.review_row(
             panel,
             -211.,
-            &[("Open related lesson", MenuAction::RelatedLesson)],
+            &[
+                ("Open related lesson", MenuAction::RelatedLesson),
+                ("Review Black", MenuAction::ReviewSide),
+            ],
         )?;
         self.review_row(
             panel,
@@ -134,7 +139,7 @@ impl GameUi {
         let count = f32::from(u16::try_from(entries.len()).expect("small row"));
         self.list_rows(list, entries, [(width - (count - 1.) * 4.) / count, 32.])
     }
-    fn review_scroll(
+    pub(super) fn paragraph_scroll(
         &mut self,
         parent: ObjectHandle,
         size: [f32; 2],
@@ -167,7 +172,6 @@ impl GameUi {
                     label,
                     &state.review.emphasis,
                     heading_end,
-                    super::paragraphs::Flow::Scroll,
                 )?;
             }
         }
@@ -177,7 +181,6 @@ impl GameUi {
                 &state.review.message,
                 &state.review.emphasis,
                 0,
-                super::paragraphs::Flow::Scroll,
             )?;
         }
         let rows: Vec<_> = self
@@ -198,6 +201,9 @@ impl GameUi {
                     .expect("related lesson control")
                     .enabled = state.review.related_lesson;
             }
+            if action == MenuAction::ReviewSide {
+                self.sync_review_side(object, state.review.side)?;
+            }
             if let MenuAction::ReviewSaved(index) = action {
                 let label = &state.review.finished[usize::from(index)];
                 self.native
@@ -211,14 +217,21 @@ impl GameUi {
         }
         Ok(())
     }
+    fn sync_review_side(
+        &mut self,
+        object: ObjectHandle,
+        side: Option<crate::Side>,
+    ) -> Result<(), WorldError> {
+        self.native
+            .router
+            .controls
+            .get_mut(&object)
+            .expect("review side control")
+            .enabled = side.is_some();
+        self.replace_text(object, review_side_label(side))
+    }
     fn review_text(&mut self, object: ObjectHandle, text: &str) -> Result<(), WorldError> {
-        self.paragraph(
-            self.native.text_handle(object),
-            text,
-            &[],
-            0,
-            super::paragraphs::Flow::Scroll,
-        )
+        self.paragraph(self.native.text_handle(object), text, &[], 0)
     }
     fn sync_review_moves(&mut self, labels: &[String]) -> Result<(), WorldError> {
         let list = self.review_widgets.moves.expect("review move list");
@@ -247,5 +260,14 @@ impl GameUi {
             }
         }
         Ok(())
+    }
+}
+
+/// The side button names the side a press switches to.
+fn review_side_label(side: Option<crate::Side>) -> &'static str {
+    match side {
+        Some(crate::Side::Ivory) => "Review Black",
+        Some(crate::Side::Onyx) => "Review White",
+        None => "Side set by game",
     }
 }

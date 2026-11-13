@@ -201,6 +201,7 @@ impl BoardDriver {
         } else {
             self.orient_board(crate::Side::Ivory)?;
         }
+        self.refresh_last_move();
         self.refresh_game_over()?;
         self.autosave();
         self.sync_menu_ui()

@@ -349,12 +349,12 @@ Storage error: {error}"
         if self.training_screen() {
             return self.submit_training_move(chess_move);
         }
-        let edits = self
-            .board
-            .as_mut()
-            .expect("playable board")
-            .play(chess_move)
-            .map_err(|e| e.to_string())?;
+        self.play_move(chess_move)
+    }
+
+    pub(super) fn play_move(&mut self, chess_move: LegalMove) -> Result<(), String> {
+        let board = self.board.as_mut().expect("playable board");
+        let edits = board.play(chess_move).map_err(|e| e.to_string())?;
         self.enqueue_move(edits)
     }
 
@@ -366,6 +366,7 @@ Storage error: {error}"
             self.review = None;
         }
         self.clear_explanation();
+        self.refresh_last_move();
         self.pgn.message = None;
         self.computer_changed();
         self.clear_selection()?;
@@ -394,6 +395,14 @@ Storage error: {error}"
             && matches!(key, "escape" | "backspace" | "delete")
         {
             return Ok(false);
+        }
+        if let Some(ui) = &mut self.ui
+            && !self.viewport.contains(&0)
+            && ui
+                .scroll_study_key(key, pressed, self.viewport)
+                .map_err(|e| e.to_string())?
+        {
+            return Ok(true);
         }
         if let Some(ui_key) = ui_key(key)
             && let Some(ui) = &mut self.ui

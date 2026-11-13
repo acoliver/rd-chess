@@ -58,6 +58,11 @@ impl BoardDriver {
                 announcement.push_str(&description);
             }
         }
+        let arrows = super::annotations::labelled_arrow_description(&self.board_annotations());
+        if !arrows.is_empty() {
+            announcement.push_str(". ");
+            announcement.push_str(&arrows);
+        }
         let view = self.accessibility_view()?;
         if let Some(ui) = &mut self.ui {
             ui.synchronize_announcement(announcement)
