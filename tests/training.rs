@@ -42,14 +42,14 @@ fn title_opens_lessons_with_keyboard() {
     assert!(!driver.exit_requested());
 }
 
-fn seed_endgame_prerequisites(root: &std::path::Path) {
+fn seed_prerequisites(root: &std::path::Path, ids: &[&str]) {
     use chess3d::teaching::Progress;
     use worldrunner::world::worldrunner_save::{
         ApplicationStore, SlotId, SlotMetadata, StoreLimits,
     };
     let mut progress = Progress::default();
-    for id in ["rules.check", "mates.ladder"] {
-        progress.completed_lessons.insert(id.into());
+    for id in ids {
+        progress.completed_lessons.insert((*id).into());
     }
     let store = ApplicationStore::new(
         root.to_path_buf(),
@@ -122,7 +122,7 @@ fn queen_endgame_completes_by_synthetic_input() {
         .lesson("endgames.queen")
         .expect("queen endgame lesson");
     let root = tempfile::tempdir().unwrap();
-    seed_endgame_prerequisites(root.path());
+    seed_prerequisites(root.path(), &["rules.check", "mates.ladder"]);
     let mut driver = fixture();
     driver.open_store(root.path().to_path_buf());
     for name in ["arrowdown", "arrowdown", "enter", "end", "enter"] {
@@ -150,4 +150,54 @@ fn queen_endgame_completes_by_synthetic_input() {
     assert!(progress.completed_lessons.contains("endgames.queen"));
     assert_eq!(progress.lessons["endgames.queen"].attempts, 4);
     assert_eq!(progress.lessons["endgames.queen"].completed_steps.len(), 4);
+}
+
+#[test]
+fn italian_lesson_plays_deviations_and_castles_by_synthetic_input() {
+    use chess3d::{PieceKind, Side, Square, teaching::Course};
+    let course = Course::bundled().unwrap();
+    let lesson = course.lesson("openings.italian").unwrap();
+    let root = tempfile::tempdir().unwrap();
+    seed_prerequisites(root.path(), &["openings.reasons"]);
+    let mut driver = fixture();
+    driver.open_store(root.path().to_path_buf());
+    // Locked rows are excluded from keyboard focus; the Italian is the next open row.
+    for name in [
+        "arrowdown",
+        "arrowdown",
+        "enter",
+        "home",
+        "arrowdown",
+        "enter",
+    ] {
+        key(&mut driver, name);
+    }
+    assert!(driver.panel_text().contains(&lesson.title));
+    click(&mut driver, [240., 565.]);
+    let before = driver.board().unwrap().game().clone();
+    play(&mut driver, "f1b5");
+    assert_eq!(driver.board().unwrap().game(), &before);
+    assert!(driver.panel_text().contains("Spanish"));
+    play(&mut driver, "f1c4");
+    let board = driver.board().unwrap().game();
+    assert_eq!(
+        board.piece_at(Square::new(4, 6).unwrap()),
+        Some((Side::Onyx, PieceKind::Bishop))
+    );
+    assert_eq!(board.side_to_move(), Side::Ivory);
+    assert_eq!(board.repetition_history().len(), 3);
+    assert!(driver.panel_text().contains("Correct"));
+    play(&mut driver, "e1g1");
+    assert!(driver.panel_text().contains("Completed"));
+    click(&mut driver, [240., 565.]);
+    click(&mut driver, [240., 565.]);
+    for uci in ["c2c3", "d2d4", "c3d4"] {
+        play(&mut driver, uci);
+    }
+    assert!(driver.panel_text().contains("Completed"));
+    click(&mut driver, [240., 565.]);
+    assert_eq!(driver.screen(), chess3d::retained::Screen::Lessons);
+    let progress = driver.progress().unwrap();
+    assert!(progress.completed_lessons.contains("openings.italian"));
+    assert_eq!(progress.lessons["openings.italian"].attempts, 6);
 }

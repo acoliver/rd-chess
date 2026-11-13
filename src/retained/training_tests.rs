@@ -142,7 +142,7 @@ fn endgame_browser_rows_require_check_and_ladder() {
             driver.training.as_mut().unwrap().progress.completed_lessons =
                 completed.into_iter().map(String::from).collect();
             let state = driver.study_ui_state().unwrap();
-            assert_eq!(state.lessons.len(), 16);
+            assert_eq!(state.lessons.len(), 20);
             assert!(!state.lessons[index].1);
             assert_eq!(
                 state.lessons[index].0,
@@ -306,10 +306,10 @@ fn next(driver: &mut BoardDriver) {
 }
 
 #[test]
-fn locked_lesson_cannot_open_by_pointer_and_list_has_sixteen_rows() {
+fn locked_lesson_cannot_open_by_pointer_and_list_has_twenty_rows() {
     let mut driver = fixture();
     lessons(&mut driver);
-    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 16);
+    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 20);
     click(&mut driver, [400., 235.]);
     assert_eq!(driver.screen(), super::super::Screen::Lessons);
     key(&mut driver, "home");

@@ -1,5 +1,7 @@
 #[path = "teaching/endgames.rs"]
 mod endgames;
+#[path = "teaching/opening_answers.rs"]
+mod opening_answers;
 
 use chess3d::teaching::{Course, Goal, LessonRunner, Progress, Step, TaskRunner, TaskStatus};
 use serde_json::{Value, json};
@@ -117,7 +119,7 @@ fn exercise_paths(
 #[test]
 fn every_shipped_lesson_and_branch_completes() {
     let course = Course::bundled().unwrap();
-    assert_eq!(course.lessons().len(), 16);
+    assert_eq!(course.lessons().len(), 20);
     for lesson in course.lessons() {
         for step in &lesson.steps {
             if let Step::Task(task) = step {

@@ -1,7 +1,7 @@
 # First course: original exercises and prose
 
-`first-course.json` is a version-1 game-owned course. Its 16 lessons contain
-28 board tasks plus short explanations. The prose and elementary positions were
+`first-course.json` is a version-1 game-owned course. Its 20 lessons contain
+36 board tasks plus short explanations. The prose and elementary positions were
 authored for rd-chess, without copying book text, problems or annotations. They
 retain the repository's existing licence. CC0 puzzle data is separately noticed
 in `../puzzles/README.md`.
@@ -12,6 +12,28 @@ skewers, opening principles, mixed practice and elementary endgames. Pawn
 promotion and discovered attacks/checks also have short explanations in first
 moves and mixed practice. It is a first course, not a complete rules reference
 or proof of playing strength.
+
+Four opening-plan lessons require `openings.reasons`, with two tasks each:
+
+- `openings.italian`: Bc4 pressure towards f7, castling against the Hungarian
+  Defence, and c3 followed by d4 and cxd4 against ...Nf6 and ...exd4.
+- `openings.queens-gambit`: c4 pressure against d5, either Nc3 or Nf3 against
+  ...e6, and e3 followed by Bxc4 against the Accepted line's ...e5 counter.
+- `openings.pawn-breaks`: ...c5 and ...Nc6 against the Advance French and
+  Caro-Kann pawn chains, even when White supports d4 or castles.
+- `openings.queen-sortie`: defend e5 before ...g6, then answer Qf3 with ...Nf6
+  and develop ...Bc5 towards f2 instead of repeatedly chasing the queen.
+
+Each opening task specifies the plan being practised. Other established plans
+are not labelled bad moves. Every task includes a legal scripted opponent choice
+and feedback for a tempting answer outside that objective. The solution format
+permits one opponent reply per checkpoint, not sibling opponent alternatives.
+`tests/teaching/opening_answers.rs` reconstructs all eight starting positions
+from legal opening moves, enumerates every legal answer at every student turn,
+and compares the accepted sets with piece, pawn and diagonal objectives.
+It also checks the queen sortie's mate threats and premature ...g6 fork.
+`tests/training.rs` completes the Italian lesson by synthetic retained input,
+including the ...Be7 deviation, castling, ...Nf6 and ...exd4 replies.
 
 The endgame lessons all require `rules.check` and `mates.ladder`:
 
