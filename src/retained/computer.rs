@@ -47,7 +47,7 @@ impl ComputerGame {
 pub(super) struct Computer {
     config: ComputerGame,
     generation: u64,
-    queue: Option<WorkQueue<Reply>>,
+    pub(super) queue: Option<WorkQueue<Reply>>,
     pending: Option<Request>,
     message: Option<String>,
 }
@@ -68,9 +68,15 @@ impl Request {
         }
     }
 }
-struct Reply {
-    generation: u64,
-    chess_move: Option<LegalMove>,
+pub(super) enum Reply {
+    Move {
+        generation: u64,
+        chess_move: Option<LegalMove>,
+    },
+    Hint {
+        generation: u64,
+        result: Result<super::hints::Suggestion, super::hints::HintError>,
+    },
 }
 impl Computer {
     fn changed(&mut self) -> Option<SearchTimers> {
@@ -112,7 +118,7 @@ impl Computer {
                     seed,
                     &|| cancel.is_cancelled() || worker_stop.load(Ordering::Relaxed),
                 );
-                Reply {
+                Reply::Move {
                     generation,
                     chess_move,
                 }
@@ -224,15 +230,17 @@ impl BoardDriver {
     }
     pub(super) fn drain_computer(&mut self) -> Result<(), String> {
         loop {
-            let completion = self
-                .computer
-                .as_ref()
-                .and_then(|c| c.queue.as_ref())
-                .and_then(WorkQueue::try_recv);
+            let completion = self.play_queue().and_then(WorkQueue::try_recv);
             let Some(completion) = completion else {
                 return Ok(());
             };
-            let computer = self.computer.as_mut().expect("queue owner");
+            if self.hint_completion(&completion) {
+                self.accept_hint(completion).map_err(|e| e.to_string())?;
+                continue;
+            }
+            let Some(computer) = self.computer.as_mut() else {
+                continue;
+            };
             let Some(request) = &computer.pending else {
                 continue;
             };
@@ -243,7 +251,13 @@ impl BoardDriver {
             let generation = request.generation;
             self.retire_search_timers(request.timers);
             match completion.result {
-                Ok(reply) => self.accept_reply(reply.generation, reply.chess_move)?,
+                Ok(Reply::Move {
+                    generation,
+                    chess_move,
+                }) => self.accept_reply(generation, chess_move)?,
+                Ok(Reply::Hint { .. }) => {
+                    return Err(super::hints::HintError::WrongMoveReply.to_string());
+                }
                 Err(error) => {
                     self.computer.as_mut().expect("queue owner").message =
                         Some(format!("Computer error: {error} (request {generation})"));

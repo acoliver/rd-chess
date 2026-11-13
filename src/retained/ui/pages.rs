@@ -35,7 +35,22 @@ impl GameUi {
         self.command_page(Screen::GameOver, "Game over", menus::OVER)?;
         self.storage_pages()?;
         self.review_pages()?;
-        self.pgn_pages()
+        self.pgn_pages()?;
+        self.hint_control()
+    }
+    fn hint_control(&mut self) -> Result<(), WorldError> {
+        let pause = self
+            .pages
+            .iter()
+            .find(|(screen, _)| *screen == Screen::InGameMenu)
+            .expect("pause page")
+            .1;
+        let hint = self
+            .native
+            .text(pause, "Hint", [120., 32.], [-210., -236.])?;
+        self.native.control(hint, UiControl::button());
+        self.hint = Some(hint);
+        Ok(())
     }
     fn command_page(
         &mut self,
