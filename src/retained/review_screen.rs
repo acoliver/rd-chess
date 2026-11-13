@@ -293,9 +293,15 @@ No confident teachable moments yet.",
             camera.dirty = true;
         }
         let recorded = session.recorded.clone();
-        self.display_review_position(recorded)
+        self.display_review_position(recorded)?;
+        self.refresh_last_move();
+        Ok(())
     }
     pub(super) fn display_review_position(&mut self, position: ChessState) -> Result<(), String> {
+        self.clear_explanation();
+        if let Some(training) = &mut self.training {
+            training.last_move = None;
+        }
         self.clear_selection()?;
         let board = self.board.as_mut().expect("review board");
         board.game = position;
