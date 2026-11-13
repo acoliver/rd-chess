@@ -18,8 +18,19 @@ The endgame lessons all require `rules.check` and `mates.ladder`:
 - `endgames.king-pawn`: pawn pushes, key squares and direct opposition.
 - `endgames.square`: winning a pawn race and catching a pawn from inside its square.
 - `endgames.trade`: exchanging rooks or queens into a winning pawn ending.
-- `endgames.queen`: a queen barrier, king support and avoiding stalemate. Specific-line tasks name
-the requested exercise rather than declaring every other legal move bad.
+- `endgames.queen`: a queen barrier, king support and avoiding stalemate.
+
+Endgame tasks describe their objectives rather than demand one coordinate move.
+The key-square task accepts Kd6 and Ke6 and ends as soon as that objective is met;
+its hint gives a legal Kd6-to-promotion example, checked separately by the tests.
+The opposition task accepts all four king moves that clear the pawn's file while
+protecting e8 after entry to the seventh rank. The catching task accepts all three
+initial drawing king moves and every drawing continuation against its scripted
+pawn pushes, including capture of a newly promoted queen. Both safe g-file
+barriers count, and the final queen task uses `any_mate` at both checkpoints.
+Other pawn and trade tasks require pawn advances, promotion specifically to a
+queen, or the indicated piece exchange. King detours and underpromotions do not
+meet those objectives even when they preserve a win.
 
 ## Format and validation
 
@@ -109,8 +120,14 @@ legality and mate goals; it does not assign a win or draw to a `line` goal.
 winning pawn or trade move, bounded reachability checks every legal defence and
 requires a safe queen against a bare king within 13 more plies, or checkmate.
 The search API finds forced mate after each accepted queen move and draw scores
-for the catching king moves. Tests also check the resulting bare-kings draw,
-opposition geometry, square-rule distances and the authored stalemate trap.
+for the illustrative catching line. The complete catching answer set is checked
+with square geometry and terminal captures; every rejected king move must let
+White force a safe queen within 13 plies. A shallow nonzero score cannot rule out
+a draw: ...Kg6 also draws here, although seven-ply search does not score it zero.
+An independent [three-piece tablebase inspection](https://tablebase.lichess.ovh/standard?fen=8%2F8%2F8%2F3P2k1%2F8%2F8%2F8%2FK7%20b%20-%20-%200%201)
+confirmed Kf5, Kf6 and Kg6 and the later catching choices. Tests remain offline.
+Tests also check the resulting bare-kings draw, opposition geometry,
+square-rule distances and the authored stalemate trap.
 CPU native-browser tests check locked rows and both prerequisite requirements;
 `tests/training.rs` plays the queen lesson through synthetic input.
 

@@ -1,3 +1,6 @@
+#[path = "endgame_answers.rs"]
+mod answers;
+
 use chess3d::{
     PieceKind, Side, Square,
     rules::{ChessState, DrawReason, GameStatus},
