@@ -1,4 +1,4 @@
-use super::{BoardDriver, RetainedBoard, sound::Cue};
+use super::{BoardDriver, RetainedBoard, sound::SoundCue};
 use crate::{CameraPreset, retained::viewer_options, rules::ChessState};
 
 fn driver(fen: &str) -> BoardDriver {
@@ -9,7 +9,7 @@ fn driver(fen: &str) -> BoardDriver {
     driver
 }
 
-fn assert_cues(fen: &str, moves: &[&str], expected: &[Cue]) {
+fn assert_cues(fen: &str, moves: &[&str], expected: &[SoundCue]) {
     let mut driver = driver(fen);
     for chess_move in moves {
         driver.play_uci(chess_move).unwrap();
@@ -19,22 +19,31 @@ fn assert_cues(fen: &str, moves: &[&str], expected: &[Cue]) {
 
 #[test]
 fn committed_moves_select_move_capture_castle_check_and_game_end_cues() {
-    assert_cues(crate::rules::INITIAL_FEN, &["e2e4"], &[Cue::Move]);
+    assert_cues(crate::rules::INITIAL_FEN, &["e2e4"], &[SoundCue::Move]);
     assert_cues(
         "4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1",
         &["e4d5"],
-        &[Cue::Capture],
+        &[SoundCue::Capture],
     );
     assert_cues(
         "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
         &["e1g1"],
-        &[Cue::Castle],
+        &[SoundCue::Castle],
     );
-    assert_cues("4k3/R7/8/8/8/8/8/4K3 w - - 0 1", &["a7e7"], &[Cue::Check]);
+    assert_cues(
+        "4k3/R7/8/8/8/8/8/4K3 w - - 0 1",
+        &["a7e7"],
+        &[SoundCue::Check],
+    );
     assert_cues(
         crate::rules::INITIAL_FEN,
         &["f2f3", "e7e5", "g2g4", "d8h4"],
-        &[Cue::Move, Cue::Move, Cue::Move, Cue::GameEnd],
+        &[
+            SoundCue::Move,
+            SoundCue::Move,
+            SoundCue::Move,
+            SoundCue::GameEnd,
+        ],
     );
 }
 

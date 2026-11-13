@@ -142,6 +142,15 @@ impl BoardDriver {
     pub fn captures(&self) -> CaptureInbox {
         self.captures.clone()
     }
+    /// Sound cues with voices that have started and have not finished yet.
+    pub fn playing_sounds(
+        &self,
+    ) -> Vec<(
+        worldrunner::scene::viewer::VoiceHandle,
+        super::sound::SoundCue,
+    )> {
+        self.sounds.playing().to_vec()
+    }
     /// Test inputs pass through the same handler as native retained events.
     pub fn inputs(&self) -> InputInbox {
         self.inputs.clone()

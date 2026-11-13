@@ -375,12 +375,14 @@ Storage error: {error}"
             .map_err(|e| e.to_string())?;
         let cue = match self.board.as_ref().expect("playable board").game().status() {
             crate::rules::GameStatus::Checkmate { .. } | crate::rules::GameStatus::Draw(_) => {
-                super::sound::Cue::GameEnd
+                super::sound::SoundCue::GameEnd
             }
-            crate::rules::GameStatus::Ongoing { in_check: true, .. } => super::sound::Cue::Check,
-            crate::rules::GameStatus::Ongoing { .. } if capture => super::sound::Cue::Capture,
-            crate::rules::GameStatus::Ongoing { .. } if castle => super::sound::Cue::Castle,
-            crate::rules::GameStatus::Ongoing { .. } => super::sound::Cue::Move,
+            crate::rules::GameStatus::Ongoing { in_check: true, .. } => {
+                super::sound::SoundCue::Check
+            }
+            crate::rules::GameStatus::Ongoing { .. } if capture => super::sound::SoundCue::Capture,
+            crate::rules::GameStatus::Ongoing { .. } if castle => super::sound::SoundCue::Castle,
+            crate::rules::GameStatus::Ongoing { .. } => super::sound::SoundCue::Move,
         };
         self.sounds.queue(cue, self.preferences.sound);
         self.enqueue_move(edits)

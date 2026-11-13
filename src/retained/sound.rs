@@ -5,7 +5,7 @@ use worldrunner::scene::viewer::{
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Cue {
+pub enum SoundCue {
     Move,
     Capture,
     Check,
@@ -16,22 +16,26 @@ pub(super) enum Cue {
 #[derive(Default)]
 pub(super) struct Sounds {
     clips: Option<[ClipHandle; 5]>,
-    pending: VecDeque<Cue>,
-    active: Vec<(VoiceHandle, Cue)>,
+    pending: VecDeque<SoundCue>,
+    active: Vec<(VoiceHandle, SoundCue)>,
     initialized: bool,
     warning: Option<String>,
 }
 
 impl Sounds {
-    pub(super) fn queue(&mut self, cue: Cue, enabled: bool) {
+    pub(super) fn queue(&mut self, cue: SoundCue, enabled: bool) {
         if enabled {
             self.pending.push_back(cue);
         }
     }
 
     #[cfg(test)]
-    pub(super) fn pending_cues(&self) -> impl Iterator<Item = Cue> + '_ {
+    pub(super) fn pending_cues(&self) -> impl Iterator<Item = SoundCue> + '_ {
         self.pending.iter().copied()
+    }
+
+    pub(super) fn playing(&self) -> &[(VoiceHandle, SoundCue)] {
+        &self.active
     }
 
     pub(super) fn audio_finished(&mut self, voice: &VoiceHandle) {
@@ -74,11 +78,11 @@ impl Sounds {
         if let Some(clips) = &self.clips {
             while let Some(cue) = self.pending.pop_front() {
                 let clip = &clips[match cue {
-                    Cue::Move => 0,
-                    Cue::Capture => 1,
-                    Cue::Check => 2,
-                    Cue::Castle => 3,
-                    Cue::GameEnd => 4,
+                    SoundCue::Move => 0,
+                    SoundCue::Capture => 1,
+                    SoundCue::Check => 2,
+                    SoundCue::Castle => 3,
+                    SoundCue::GameEnd => 4,
                 }];
                 match audio.play(clip, 1.0) {
                     Ok(voice) => self.active.push((voice, cue)),
@@ -130,8 +134,8 @@ mod tests {
             clips: Some(load_clips(&mut audio).unwrap()),
             ..Sounds::default()
         };
-        sounds.queue(Cue::Move, true);
-        sounds.queue(Cue::Capture, true);
+        sounds.queue(SoundCue::Move, true);
+        sounds.queue(SoundCue::Capture, true);
 
         sounds.play_pending(&mut audio).unwrap();
 

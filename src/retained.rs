@@ -226,5 +226,6 @@ pub use driver::{BoardDriver, CaptureInbox, InputInbox, TransactionQueue};
 pub use host::{capture_frame, viewer_options};
 pub use menus::Screen;
 pub use pump::ProgressPump;
+pub use sound::SoundCue;
 pub use training::training_move_pixels;
 pub use ui::title_layout;
