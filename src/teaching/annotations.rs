@@ -6,20 +6,29 @@ use serde::Deserialize;
 pub struct AnnotationPalette {
     pub suggestion: [f32; 4],
     pub threat: [f32; 4],
+    /// Rings on the last move's squares during play.
+    pub last_move: [f32; 4],
+    /// The outline around a king in check during play.
+    pub check: [f32; 4],
 }
 impl AnnotationPalette {
     pub fn bundled() -> Result<Self> {
         let palette: Self = serde_json::from_str(include_str!("../../assets/annotations.json"))?;
-        validate_colour(palette.suggestion)?;
-        validate_colour(palette.threat)?;
-        require(
-            palette
-                .suggestion
-                .iter()
-                .zip(palette.threat)
-                .any(|(a, b)| (a - b).abs() > 0.1),
-            "annotation colours must differ",
-        )?;
+        let colours = [
+            palette.suggestion,
+            palette.threat,
+            palette.last_move,
+            palette.check,
+        ];
+        for (index, colour) in colours.iter().enumerate() {
+            validate_colour(*colour)?;
+            for other in &colours[..index] {
+                require(
+                    colour.iter().zip(other).any(|(a, b)| (a - b).abs() > 0.1),
+                    "annotation colours must differ",
+                )?;
+            }
+        }
         Ok(palette)
     }
 }
