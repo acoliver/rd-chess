@@ -366,7 +366,7 @@
     },
     {
       "id": "mates.back-rank-defence",
-      "terms": ["luft", "escape square"],
+      "terms": ["luft"],
       "motifs": [],
       "title": "Give your king an escape square",
       "requires": ["mates.back-rank"],
