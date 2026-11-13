@@ -114,7 +114,7 @@ fn exercise_paths(
 #[test]
 fn every_shipped_lesson_and_branch_completes() {
     let course = Course::bundled().unwrap();
-    assert_eq!(course.lessons().len(), 14);
+    assert_eq!(course.lessons().len(), 18);
     for lesson in course.lessons() {
         for step in &lesson.steps {
             if let Step::Task(task) = step {

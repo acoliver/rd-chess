@@ -240,7 +240,7 @@ fn next(driver: &mut BoardDriver) {
 fn locked_lesson_cannot_open_by_pointer_and_list_has_a_row_per_lesson() {
     let mut driver = fixture();
     lessons(&mut driver);
-    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 14);
+    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 18);
     click(&mut driver, [400., 235.]);
     assert_eq!(driver.screen(), super::super::Screen::Lessons);
     key(&mut driver, "home");

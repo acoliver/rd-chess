@@ -365,6 +365,49 @@
       ]
     },
     {
+      "id": "mates.back-rank-defence",
+      "terms": ["luft", "escape square"],
+      "motifs": [],
+      "title": "Give your king an escape square",
+      "requires": ["mates.back-rank"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "A king behind its own unmoved pawns has no square to step to when a rook or queen checks along the back rank. One quiet pawn move in front of the king, sometimes called luft, gives it an escape square before any check arrives.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": [],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "Your rook on c1 is the only guard of your back rank. Before it leaves, give your king an escape square. Both h3 and g3 are accepted.",
+          "fen": "4r1k1/pp3ppp/8/8/8/8/PP3PPP/2R3K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "h2h3",
+              "next": []
+            },
+            {
+              "uci": "g2g3",
+              "next": []
+            }
+          ],
+          "hints": ["If your rook leaves the first rank, what does ...Re1+ do?", "The king needs a free square on the second rank.", "Play h2-h3 or g2-g3."],
+          "feedback": {
+            "c1c7": "After Rc7 the black rook checks on e1 and your king has no square: mate."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["e1", "h2", "g2"]
+          }
+        }
+      ]
+    },
+    {
       "id": "tactics.hanging",
       "terms": ["hanging", "exchange"],
       "motifs": ["hanging_piece", "exchange"],
@@ -583,6 +626,181 @@
       ]
     },
     {
+      "id": "tactics.discovered",
+      "terms": ["discovered attack", "discovered check"],
+      "motifs": ["discovered_attack", "discovered_check"],
+      "title": "Discovered attacks and checks",
+      "requires": ["tactics.skewer"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "A rook, bishop or queen can be hidden behind a piece of its own side. When that front piece moves away, the piece behind it attacks along the line it uncovers: a discovered attack. If the uncovered attack hits the king, it is a discovered check, and the piece that moved is free to attack something else while the opponent deals with the check.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": [],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "Your bishop on d3 stands between your rook and the black queen. Move the bishop with check, so the rook can take the queen next move.",
+          "fen": "6k1/pp1q3p/6p1/8/8/3B4/PP3PPP/3R2K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "d3c4",
+              "next": [
+                {
+                  "uci": "g8g7",
+                  "next": [
+                    {
+                      "uci": "d1d7",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": ["Which bishop move attacks the black king on g8?", "Bc4+ checks along c4-d5-e6-f7-g8 and opens the d-file.", "Play Bd3-c4+, then Rd1xd7."],
+          "feedback": {
+            "d3f5": "That opens the d-file too, but the queen simply takes the bishop on f5. Move the bishop with check so the queen has no time.",
+            "d3b5": "The rook now attacks the queen, but so does the bishop, and the queen takes it on b5. Give check instead."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["d3", "d7", "g8"]
+          }
+        },
+        {
+          "kind": "task",
+          "text": "The knight on e4 blocks your rook on the e-file. Move it to the one square where it uncovers check and attacks the queen, then take the queen.",
+          "fen": "4k3/p4ppp/q7/8/4N3/8/5PPP/4R1K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "e4c5",
+              "next": [
+                {
+                  "uci": "e8f8",
+                  "next": [
+                    {
+                      "uci": "c5a6",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": ["Any knight move uncovers check from the rook on e1.", "Of the knight's squares, only c5 also attacks a6.", "Play Ne4-c5+, then Nc5xa6."],
+          "feedback": {
+            "e4f6": "That is double check, so the king must move, but the knight on f6 does not attack the queen, and after the king steps away gxf6 takes it.",
+            "e4d6": "Check twice, but the knight on d6 does not attack the queen on a6."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["e4", "e8", "a6"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tactics.double-check",
+      "terms": ["double check"],
+      "motifs": [],
+      "title": "Double check",
+      "requires": ["tactics.discovered"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "When the moving piece in a discovered check gives check as well, the king is in double check. Blocking one line or capturing one checker still leaves the other, so the only answer is a king move. If the king has no free square, it is mate, even with every other black piece watching.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": [],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "A single discovered check here can be blocked on e7. Give double check with the knight instead: both Nd6 and Nf6 are mate, and either is accepted.",
+          "fen": "rnbqkbnr/pppp1ppp/8/8/4N3/8/PPPP1PPP/R1BQR1K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "checkmate",
+          "solutions": [
+            {
+              "uci": "e4d6",
+              "next": []
+            },
+            {
+              "uci": "e4f6",
+              "next": []
+            }
+          ],
+          "hints": ["Which knight moves check the king on e8 themselves?", "From d6 or f6 the knight checks while the rook checks along the e-file.", "Play Ne4-d6 or Ne4-f6, mate."],
+          "feedback": {
+            "e4c5": "Discovered check, but the queen or bishop blocks on e7.",
+            "e4g5": "Discovered check, but the queen or bishop blocks on e7."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["e4", "e8", "e7"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "tactics.defender",
+      "terms": ["removing the defender", "remove the defender"],
+      "motifs": [],
+      "title": "Remove the defender",
+      "requires": ["tactics.double-check"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "A piece that guards another has a job. If you capture or chase away the guard, what it guarded is left alone. Before taking a defended piece, look for its defender and deal with that first.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": [],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "The black bishop on e5 is guarded only by the knight on c6. Take the knight, and after the recapture take the bishop with your rook.",
+          "fen": "6k1/pp1p1ppp/2n5/1B2b3/8/8/PP3PPP/R3R1K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "b5c6",
+              "next": [
+                {
+                  "uci": "d7c6",
+                  "next": [
+                    {
+                      "uci": "e1e5",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": ["Which black piece stops Rxe5 from winning the bishop?", "Your bishop on b5 can capture that knight.", "Play Bb5xc6, then Re1xe5."],
+          "feedback": {
+            "e1e5": "The knight takes back on e5. Remove the knight first."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["c6", "e5"]
+          }
+        }
+      ]
+    },
+    {
       "id": "openings.reasons",
       "terms": ["castling", "castle"],
       "motifs": ["castling"],
@@ -683,7 +901,7 @@
     },
     {
       "id": "practice.together",
-      "terms": ["discovered attack", "discovered check"],
+      "terms": [],
       "motifs": ["material_threat", "discovered_attack", "discovered_check"],
       "title": "Look before you move",
       "requires": ["mates.back-rank", "tactics.skewer", "openings.reasons"],

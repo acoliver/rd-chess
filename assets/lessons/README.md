@@ -1,19 +1,19 @@
 # First course: original exercises and prose
 
-`first-course.json` is a version-1 game-owned course. Its 14 lessons contain
-24 board tasks plus short explanations. The prose and elementary positions were
+`first-course.json` is a version-1 game-owned course. Its 18 lessons contain
+29 board tasks plus short explanations. The prose and elementary positions were
 authored for rd-chess, without copying book text, problems or annotations. They
 retain the repository's existing licence. CC0 puzzle data is separately noticed
 in `../puzzles/README.md`.
 
 The course covers movement, check, supported queen mate, rook ladder mate,
-back-rank mate, hanging pieces, counting attackers and defenders, forks, pins,
-skewers, opening principles, mixed practice, pawn structure (doubled, isolated
-and passed pawns), open files, outposts and choosing a plan. Pawn promotion and discovered
-attacks/checks have short explanations in first moves and mixed practice.
-It is a first course, not a
-complete rules reference or proof of playing strength. Specific-line tasks name
-the requested exercise rather than declaring every other legal move bad.
+back-rank mate and its defence, hanging pieces, counting attackers and
+defenders, forks, pins, skewers, discovered attacks and checks, double check,
+removing the defender, opening principles, mixed practice, pawn structure
+(doubled, isolated and passed pawns), open files, outposts and choosing a plan.
+Pawn promotion has a short explanation in first moves. It is a first course, not
+a complete rules reference or proof of playing strength. Specific-line tasks
+name the requested exercise rather than declaring every other legal move bad.
 
 ## Format and validation
 
@@ -26,7 +26,8 @@ recognises lesson IDs and titles in cross-references. All displayed text remains
 unchanged. Lesson headings are excluded from linking.
 Motif tags use the `teaching::explain::Motif` names in snake_case. Unknown or
 duplicate tags fail validation. `Course::related_lesson` selects the first lesson
-with the requested tag in authored order; absent tags return no lesson. Review
+with the requested tag in authored order (so `tactics.discovered`, placed before
+`practice.together`, is the lesson review links for discovered attacks and checks); absent tags return no lesson. Review
 uses this mapping instead of guessing a lesson from its title or a score.
 The window browser locks lessons until their prerequisites are complete; CPU
 runners still allow starting any validated lesson.

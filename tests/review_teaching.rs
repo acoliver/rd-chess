@@ -19,8 +19,8 @@ fn classified_motifs_use_authored_lesson_tags_and_the_existing_runner() {
         (Motif::Check, "rules.check"),
         (Motif::Castling, "openings.reasons"),
         (Motif::MaterialThreat, "practice.together"),
-        (Motif::DiscoveredAttack, "practice.together"),
-        (Motif::DiscoveredCheck, "practice.together"),
+        (Motif::DiscoveredAttack, "tactics.discovered"),
+        (Motif::DiscoveredCheck, "tactics.discovered"),
         (Motif::Promotion, "rules.first-moves"),
     ] {
         let lesson = course.related_lesson(motif).unwrap();
@@ -48,6 +48,21 @@ fn back_rank_classification_comes_from_the_explained_board() {
     let mv = state.parse_uci("a1a8").unwrap();
     let explanation = explain_move(&state, mv, Budget::default()).unwrap();
     assert_eq!(explanation.motif(&state), Some(Motif::BackRank));
+}
+
+/// A discovered check found by review links to the lesson that teaches it, which comes before
+/// practice.together in the course so `related_lesson` picks it (rd-chess 13f706dd1102).
+#[test]
+fn a_discovered_check_review_moment_links_the_discovered_lesson() {
+    use chess3d::teaching::{Budget, explain_move};
+    let state = ChessState::from_fen("4k3/p4ppp/q7/8/4N3/8/5PPP/4R1K1 w - - 0 1").unwrap();
+    let mv = state.parse_uci("e4c5").unwrap();
+    let explanation = explain_move(&state, mv, Budget::default()).unwrap();
+    let motif = explanation.motif(&state);
+    assert_eq!(motif, Some(Motif::DiscoveredCheck));
+    let course = Course::bundled().unwrap();
+    let lesson = course.related_lesson(motif.unwrap()).unwrap();
+    assert_eq!(lesson.id, "tactics.discovered");
 }
 
 #[test]

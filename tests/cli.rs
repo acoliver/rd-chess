@@ -207,6 +207,16 @@ fn teaching_cli_inspects_lessons_and_setup_positions_without_gpu() {
             "e2f3",
         ),
         ("structure.plans", "Open files, outposts and a plan", "c3d5"),
+        (
+            "tactics.discovered",
+            "Discovered attacks and checks",
+            "d3c4",
+        ),
+        (
+            "mates.back-rank-defence",
+            "Give your king an escape square",
+            "h2h3",
+        ),
     ] {
         let result = cli().args(["--lesson", id]).output().unwrap();
         assert!(result.status.success(), "{result:?}");
