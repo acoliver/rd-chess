@@ -97,6 +97,75 @@ fn locked_lessons_keep_their_marker_and_cannot_be_opened() {
 }
 
 #[test]
+fn native_browser_contains_locked_endgame_rows() {
+    let mut driver = fixture();
+    lessons(&mut driver);
+    let update = driver
+        .ui
+        .as_mut()
+        .unwrap()
+        .semantic_update([800, 600])
+        .unwrap();
+    let course = crate::teaching::Course::bundled().unwrap();
+    for lesson in course
+        .lessons()
+        .iter()
+        .filter(|lesson| lesson.id.starts_with("endgames."))
+    {
+        let label = format!("[locked] {}", lesson.title);
+        assert!(
+            update.changed.iter().any(|node| node.label == label),
+            "missing native row: {label}"
+        );
+    }
+}
+
+#[test]
+fn endgame_browser_rows_require_check_and_ladder() {
+    let mut driver = fixture();
+    let course = crate::teaching::Course::bundled().unwrap();
+    for id in [
+        "endgames.king-pawn",
+        "endgames.square",
+        "endgames.trade",
+        "endgames.queen",
+    ] {
+        let index = course
+            .lessons()
+            .iter()
+            .position(|lesson| lesson.id == id)
+            .unwrap();
+        assert_eq!(
+            course.lessons()[index].requires,
+            ["rules.check", "mates.ladder"]
+        );
+        for completed in [vec![], vec!["rules.check"], vec!["mates.ladder"]] {
+            driver.training.as_mut().unwrap().progress.completed_lessons =
+                completed.into_iter().map(String::from).collect();
+            let state = driver.study_ui_state().unwrap();
+            assert_eq!(state.lessons.len(), 16);
+            assert!(!state.lessons[index].1);
+            assert_eq!(
+                state.lessons[index].0,
+                format!("[locked] {}", course.lessons()[index].title)
+            );
+            driver.transition(Screen::Lessons).unwrap();
+            driver.training_action(MenuAction::Lesson(index)).unwrap();
+            assert_eq!(driver.screen(), Screen::Lessons);
+        }
+        driver.training.as_mut().unwrap().progress.completed_lessons =
+            ["rules.check".into(), "mates.ladder".into()]
+                .into_iter()
+                .collect();
+        let state = driver.study_ui_state().unwrap();
+        assert!(state.lessons[index].1);
+        assert!(state.lessons[index].0.starts_with("[open]"));
+        driver.training_action(MenuAction::Lesson(index)).unwrap();
+        assert_eq!(driver.screen(), Screen::Lesson);
+        assert!(driver.panel_text().contains(&course.lessons()[index].title));
+    }
+}
+#[test]
 fn puzzle_setup_delay_blocks_solver_and_escape_restores_game_camera() {
     let mut driver = fixture();
     let camera = driver.camera_pose();
@@ -238,10 +307,10 @@ fn next(driver: &mut BoardDriver) {
 }
 
 #[test]
-fn locked_lesson_cannot_open_by_pointer_and_list_has_twelve_rows() {
+fn locked_lesson_cannot_open_by_pointer_and_list_has_sixteen_rows() {
     let mut driver = fixture();
     lessons(&mut driver);
-    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 12);
+    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 16);
     click(&mut driver, [400., 235.]);
     assert_eq!(driver.screen(), super::super::Screen::Lessons);
     key(&mut driver, "home");

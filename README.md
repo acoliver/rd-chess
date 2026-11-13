@@ -614,11 +614,14 @@ budgets and special moves. `tests/cli.rs` checks the CLI with graphics disabled.
 
 ## Offline course and puzzles
 
-`teaching::course` embeds a versioned first course with 12 original lessons and 19 board
+`teaching::course` embeds a versioned first course with 16 original lessons and 28 board
 tasks, plus 300 CC0 Lichess puzzles. Both work without a viewer or network access.
 The course covers piece movement, check, basic mates, hanging pieces and counting,
-forks, pins, skewers, opening principles and mixed practice. It validates all
-prerequisites, positions and solution branches before a runner can use them.
+forks, pins, skewers, opening principles, mixed practice and elementary endgames.
+The endgames teach king-and-pawn support, opposition, the square rule, piece trades
+and queen technique without stalemate. They unlock after `rules.check` and
+`mates.ladder`. The course validates all prerequisites, positions and solution
+branches before a runner can use them.
 
 ```sh
 cargo run --locked -p chess3d -- --lesson rules.first-moves
