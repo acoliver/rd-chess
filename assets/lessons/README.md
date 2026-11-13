@@ -1,14 +1,15 @@
 # First course: original exercises and prose
 
-`first-course.json` is a version-1 game-owned course. Its 12 lessons contain
-19 board tasks plus short explanations. The prose and elementary positions were
+`first-course.json` is a version-1 game-owned course. Its 14 lessons contain
+24 board tasks plus short explanations. The prose and elementary positions were
 authored for rd-chess, without copying book text, problems or annotations. They
 retain the repository's existing licence. CC0 puzzle data is separately noticed
 in `../puzzles/README.md`.
 
 The course covers movement, check, supported queen mate, rook ladder mate,
 back-rank mate, hanging pieces, counting attackers and defenders, forks, pins,
-skewers, opening principles and mixed practice. Pawn promotion and discovered
+skewers, opening principles, mixed practice, pawn structure (doubled, isolated
+and passed pawns), open files, outposts and choosing a plan. Pawn promotion and discovered
 attacks/checks have short explanations in first moves and mixed practice.
 It is a first course, not a
 complete rules reference or proof of playing strength. Specific-line tasks name
