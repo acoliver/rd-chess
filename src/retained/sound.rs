@@ -1,7 +1,6 @@
 use std::collections::VecDeque;
 use worldrunner::scene::viewer::{
-    AudioService, AudioServiceError, AudioStatus, AudioUnavailable, ClipHandle, RetainedHost,
-    VoiceHandle,
+    AudioService, AudioServiceError, AudioStatus, AudioUnavailable, ClipHandle, VoiceHandle,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -44,8 +43,9 @@ impl Sounds {
         }
     }
 
-    pub(super) fn status(&self) -> Option<&str> {
-        self.warning.as_deref()
+    /// The warning describes the device Sound asks for, so it is hidden while Sound is off.
+    pub(super) fn status(&self, enabled: bool) -> Option<&str> {
+        self.warning.as_deref().filter(|_| enabled)
     }
 
     pub(super) fn status_changed(&mut self, status: AudioStatus) {
@@ -57,21 +57,36 @@ impl Sounds {
         }
     }
 
-    pub(super) fn update(&mut self, host: &mut RetainedHost) -> Result<(), String> {
+    pub(super) fn update(&mut self, audio: &mut AudioService, enabled: bool) -> Result<(), String> {
+        self.update_with(audio, enabled, AudioService::start_device)
+    }
+
+    /// The device opens on the first update with Sound on, so a game with Sound off never touches it.
+    fn update_with(
+        &mut self,
+        audio: &mut AudioService,
+        enabled: bool,
+        mut start_device: impl FnMut(&mut AudioService) -> Result<(), AudioServiceError>,
+    ) -> Result<(), String> {
+        if !enabled {
+            self.pending.clear();
+            return Ok(());
+        }
         if !self.initialized {
-            self.clips = Some(load_clips(host.audio())?);
-            let audio = host.audio();
-            if let Err(error) = audio.start_device()
+            self.clips = Some(load_clips(audio)?);
+            if let Err(error) = start_device(audio)
                 && !matches!(
-                    audio.status(),
-                    AudioStatus::Unavailable(AudioUnavailable::NullDevice)
+                    error,
+                    AudioServiceError::Unavailable(AudioStatus::Unavailable(
+                        AudioUnavailable::NullDevice
+                    ))
                 )
             {
                 self.warning = Some(format!("Sound unavailable: {error}"));
             }
             self.initialized = true;
         }
-        self.play_pending(host.audio())
+        self.play_pending(audio)
     }
 
     pub(super) fn play_pending(&mut self, audio: &mut AudioService) -> Result<(), String> {
@@ -140,9 +155,102 @@ mod tests {
         sounds.play_pending(&mut audio).unwrap();
 
         assert_eq!(
-            sounds.status(),
+            sounds.status(true),
             Some("Sound unavailable: Unavailable(NotStarted)")
         );
         assert_eq!(sounds.pending_cues().count(), 0);
+    }
+
+    const OPEN_FAILED: &str =
+        "Sound unavailable: audio device is not available: Unavailable(OpenFailed)";
+
+    fn must_not_start(_: &mut AudioService) -> Result<(), AudioServiceError> {
+        panic!("the audio device must not start while Sound is off");
+    }
+
+    fn open_fails(_: &mut AudioService) -> Result<(), AudioServiceError> {
+        Err(AudioServiceError::Unavailable(AudioStatus::Unavailable(
+            AudioUnavailable::OpenFailed,
+        )))
+    }
+
+    #[test]
+    fn sound_off_never_starts_the_device_and_shows_no_warning() {
+        let mut audio = AudioService::default();
+        let mut sounds = Sounds::default();
+
+        sounds
+            .update_with(&mut audio, false, must_not_start)
+            .unwrap();
+        sounds
+            .update_with(&mut audio, false, must_not_start)
+            .unwrap();
+
+        assert_eq!(sounds.status(false), None);
+        assert_eq!(
+            audio.status(),
+            AudioStatus::Unavailable(AudioUnavailable::NotStarted)
+        );
+    }
+
+    #[test]
+    fn sound_turned_on_starts_the_device_once_and_a_failing_device_warns_once() {
+        let mut audio = AudioService::default();
+        let mut sounds = Sounds::default();
+        sounds
+            .update_with(&mut audio, false, must_not_start)
+            .unwrap();
+
+        let mut starts = 0;
+        sounds
+            .update_with(&mut audio, true, |audio| {
+                starts += 1;
+                open_fails(audio)
+            })
+            .unwrap();
+        assert_eq!(starts, 1);
+        assert_eq!(sounds.status(true), Some(OPEN_FAILED));
+
+        sounds.queue(SoundCue::Move, true);
+        sounds
+            .update_with(&mut audio, true, |audio| {
+                starts += 1;
+                open_fails(audio)
+            })
+            .unwrap();
+        assert_eq!(starts, 1);
+        assert_eq!(sounds.status(true), Some(OPEN_FAILED));
+        assert_eq!(sounds.pending_cues().count(), 0);
+    }
+
+    #[test]
+    fn warning_is_hidden_while_sound_is_off_and_returns_with_the_same_text() {
+        let mut audio = AudioService::default();
+        let mut sounds = Sounds::default();
+        sounds.update_with(&mut audio, true, open_fails).unwrap();
+
+        sounds
+            .update_with(&mut audio, false, must_not_start)
+            .unwrap();
+        assert_eq!(sounds.status(false), None);
+
+        sounds.update_with(&mut audio, true, open_fails).unwrap();
+        assert_eq!(sounds.status(true), Some(OPEN_FAILED));
+    }
+
+    #[test]
+    fn null_device_start_is_silent() {
+        let mut audio = AudioService::default();
+        let mut sounds = Sounds::default();
+
+        sounds
+            .update_with(&mut audio, true, |_| {
+                Err(AudioServiceError::Unavailable(AudioStatus::Unavailable(
+                    AudioUnavailable::NullDevice,
+                )))
+            })
+            .unwrap();
+
+        assert_eq!(sounds.status(true), None);
     }
 }

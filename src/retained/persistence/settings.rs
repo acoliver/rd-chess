@@ -111,4 +111,16 @@ mod tests {
             }
         );
     }
+
+    #[test]
+    fn window_acceptance_fixture_is_the_sound_off_document() {
+        let fixture: &[u8] = include_bytes!("../../../assets/settings/window-sound-off.rds");
+
+        let read = tempfile::tempdir().unwrap();
+        std::fs::write(read.path().join("settings.rds"), fixture).unwrap();
+        let settings = crate::retained::persistence::Storage::open(read.path().to_path_buf())
+            .settings()
+            .unwrap();
+        assert!(!settings.sound);
+    }
 }

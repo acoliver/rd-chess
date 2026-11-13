@@ -264,7 +264,7 @@ impl RetainedDriver for BoardDriver {
         if self.camera.is_none() {
             self.configure(host.options())?;
         }
-        self.sounds.update(host)?;
+        self.sounds.update(host.audio(), self.preferences.sound)?;
         self.viewport = host.size();
         self.view = host.view().map_err(|e| e.to_string())?;
         self.generation = host.accepted_generation();

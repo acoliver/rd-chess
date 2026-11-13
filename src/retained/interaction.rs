@@ -93,13 +93,15 @@ impl BoardDriver {
     }
     pub fn status_text(&self) -> String {
         let status = self.base_status_text();
-        self.sounds.status().map_or(status.clone(), |warning| {
-            if status.is_empty() {
-                warning.to_owned()
-            } else {
-                format!("{status}\n{warning}")
-            }
-        })
+        self.sounds
+            .status(self.preferences.sound)
+            .map_or(status.clone(), |warning| {
+                if status.is_empty() {
+                    warning.to_owned()
+                } else {
+                    format!("{status}\n{warning}")
+                }
+            })
     }
 
     fn base_status_text(&self) -> String {
