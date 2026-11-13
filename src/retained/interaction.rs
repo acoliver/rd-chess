@@ -396,6 +396,14 @@ Storage error: {error}"
         {
             return Ok(false);
         }
+        if let Some(ui) = &mut self.ui
+            && !self.viewport.contains(&0)
+            && ui
+                .scroll_study_key(key, pressed, self.viewport)
+                .map_err(|e| e.to_string())?
+        {
+            return Ok(true);
+        }
         if let Some(ui_key) = ui_key(key)
             && let Some(ui) = &mut self.ui
             && !self.viewport.contains(&0)
