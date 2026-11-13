@@ -44,6 +44,7 @@ impl BoardDriver {
             }
             MenuAction::WhatChanged => self.explain_review(),
             MenuAction::RelatedLesson => self.open_review_lesson()?,
+            MenuAction::ReviewSide => self.switch_review_side()?,
             MenuAction::ShowReply => self.show_review_reply()?,
             MenuAction::TryAgain => self.retry_review()?,
             MenuAction::ReviewReturn => {

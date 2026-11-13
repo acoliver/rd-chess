@@ -88,6 +88,32 @@ fn saved_review_browser_preserves_every_store_byte_and_result() {
     );
     assert_eq!(store_bytes(root.path()), before);
 }
+#[test]
+fn switching_the_reviewed_side_leaves_the_store_untouched() {
+    let root = tempfile::tempdir().unwrap();
+    let mut driver = fixture();
+    driver.open_store(root.path().to_path_buf());
+    finished(&mut driver);
+    driver.save_game(1).unwrap();
+    let payload = serde_json::to_vec(&driver.saved_payload(1).unwrap()).unwrap();
+    let before = store_bytes(root.path());
+    driver.show_title().unwrap();
+    click(&mut driver, [400., 378.]);
+    click(&mut driver, [400., 240.]);
+    assert_eq!(driver.screen(), chess3d::retained::Screen::Review);
+    assert!(driver.status_text().contains("White's side"));
+    // The second button of the related-lesson row switches the reviewed side.
+    click(&mut driver, [710., 541.]);
+    assert!(driver.status_text().contains("Black's side"));
+    click(&mut driver, [710., 541.]);
+    assert!(driver.status_text().contains("White's side"));
+    key(&mut driver, "escape");
+    assert_eq!(
+        serde_json::to_vec(&driver.saved_payload(1).unwrap()).unwrap(),
+        payload
+    );
+    assert_eq!(store_bytes(root.path()), before);
+}
 fn store_bytes(root: &std::path::Path) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
     std::fs::read_dir(root)
         .unwrap()
