@@ -117,6 +117,42 @@ pub(super) fn arrow(from: Square, to: Square, colour: [f32; 4]) -> Annotation {
         colour,
     })
 }
+/// The square a world point marks, if it is one of `point`'s.
+fn square_at(point: AnnotationPoint) -> Option<Square> {
+    let AnnotationPoint::World(position) = point else {
+        return None;
+    };
+    let coordinate = |value: f32| u8::try_from((value + 3.5).round() as i32).ok();
+    Square::new(coordinate(position.x)?, coordinate(position.y)?).ok()
+}
+/// Live-status words for the labelled move arrows in `annotations`, in the order they are drawn,
+/// for example "Better move arrow: d2 to d4. Threat arrow: f5 to f2". Built from the drawn list
+/// so the words and the board cannot disagree. Unlabelled arrows (authored lesson arrows and
+/// hints) are described by the training panel instead.
+pub(super) fn labelled_arrow_description(annotations: &[Annotation]) -> String {
+    annotations
+        .windows(2)
+        .filter_map(|pair| {
+            let AnnotationPrimitive::Arrow { from, to, .. } = pair[0].primitive else {
+                return None;
+            };
+            let AnnotationPrimitive::Label { run, .. } = &pair[1].primitive else {
+                return None;
+            };
+            let name = if run.text == "Better" {
+                "Better move".to_owned()
+            } else {
+                run.text.clone()
+            };
+            Some(format!(
+                "{name} arrow: {} to {}",
+                super::announcements::square_name(square_at(from)?),
+                super::announcements::square_name(square_at(to)?)
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join(". ")
+}
 pub(super) fn authored(data: &Annotations) -> Vec<Annotation> {
     let mut annotations: Vec<_> = data
         .squares

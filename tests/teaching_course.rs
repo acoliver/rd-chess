@@ -120,6 +120,15 @@ fn exercise_paths(
 fn every_shipped_lesson_and_branch_completes() {
     let course = Course::bundled().unwrap();
     assert_eq!(course.lessons().len(), 20);
+    assert_eq!(
+        course
+            .lessons()
+            .iter()
+            .flat_map(|lesson| &lesson.steps)
+            .filter(|step| matches!(step, Step::Task(_)))
+            .count(),
+        36
+    );
     for lesson in course.lessons() {
         for step in &lesson.steps {
             if let Step::Task(task) = step {

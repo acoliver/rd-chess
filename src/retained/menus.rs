@@ -80,6 +80,8 @@ pub(super) enum MenuAction {
     ReviewReturn,
     ReviewExit,
     RelatedLesson,
+    /// Review the other side of a two-player or imported game.
+    ReviewSide,
     ImportPgn,
     ExportPgn,
     CopyPgn,
@@ -344,7 +346,8 @@ impl BoardDriver {
             | MenuAction::TryAgain
             | MenuAction::ReviewReturn
             | MenuAction::ReviewExit
-            | MenuAction::RelatedLesson => self.review_action(action)?,
+            | MenuAction::RelatedLesson
+            | MenuAction::ReviewSide => self.review_action(action)?,
             action => self.storage_menu_action(action)?,
         }
         Ok(())

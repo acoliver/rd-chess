@@ -5,10 +5,11 @@ fn loading_a_saved_game_clears_the_previous_reply_explanation() {
     driver.open_store(root.path().to_path_buf());
     driver.menu_action(MenuAction::Friend).unwrap();
     driver.save_game(1).unwrap();
-    let before = ChessState::initial();
-    let mv = before.parse_uci("e2e4").unwrap();
-    driver.training.as_mut().unwrap().reply = Some((before, mv));
-    driver.explain_computer_reply().unwrap();
+    driver
+        .set_computer(super::super::ComputerGame::new(crate::Side::Onyx, 1, 42).unwrap())
+        .unwrap();
+    driver.play_uci("e2e4").unwrap();
+    driver.explain_last_move().unwrap();
     let study = driver.study_ui_state().unwrap();
     assert!(study.why);
     assert!(study.emphasis.iter().any(|san| san == "e4"));
