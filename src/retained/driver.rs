@@ -26,6 +26,7 @@ pub struct BoardDriver {
     pub(super) pgn: super::pgn_menus::PgnMenu,
     pub(super) label_edit: Option<super::save_labels::LabelEdit>,
     pub(super) computer: Option<super::computer::Computer>,
+    pub(super) hints: super::hints::Hints,
     pub(super) cancelled_timers: Vec<TimerHandle>,
     pub(super) storage: Option<super::persistence::Storage>,
     pub(super) review: Option<super::review_screen::ReviewSession>,
@@ -273,6 +274,7 @@ impl RetainedDriver for BoardDriver {
         if self.exit {
             host.request_exit();
         } else {
+            self.advance_hint(host).map_err(|e| e.to_string())?;
             self.advance_computer(host);
             self.advance_review(host)?;
         }

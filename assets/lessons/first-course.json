@@ -920,6 +920,366 @@
       ]
     },
     {
+      "id": "openings.italian",
+      "title": "The Italian: aim at f7 and build a centre",
+      "requires": [
+        "openings.reasons"
+      ],
+      "terms": [
+        "Italian",
+        "Hungarian Defence"
+      ],
+      "motifs": [
+        "castling"
+      ],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "The Italian starts 1.e4 e5 2.Nf3 Nc6 3.Bc4. The bishop looks along c4-d5-e6-f7, towards a pawn defended only by the king at the start. Black can defend f7, so White should keep developing. Moving the bishop also clears the way to castle. Black need not copy with ...Bc5: ...Be7 is the Hungarian Defence."
+        },
+        {
+          "kind": "task",
+          "text": "Develop your king bishop to aim along the diagonal towards f7. Black chooses ...Be7 rather than ...Bc5; answer by castling kingside. Other opening plans are possible, but this task practises bishop pressure followed by king safety.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "f1c4",
+              "next": [
+                {
+                  "uci": "f8e7",
+                  "next": [
+                    {
+                      "uci": "e1g1",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "Which bishop square points towards f7 and clears f1?",
+            "Play Bc4. After ...Be7, castle with e1-g1."
+          ],
+          "feedback": {
+            "f1b5": "Bb5 is the sound Spanish opening. This task asks for the Italian bishop diagonal towards f7.",
+            "d2d3": "d3 is a normal way to support e4. Here practise castling after the bishop has cleared f1."
+          }
+        },
+        {
+          "kind": "explain",
+          "text": "Against ...Bc5, c3 prepares d4: the c-pawn supports a pawn on d4 and can replace it after ...exd4. Black can develop with ...Nf6 rather than wait for the centre to advance. The line below is the classical Italian centre plan. After the final recapture Black can check with ...Bb4+, so White must still develop carefully."
+        },
+        {
+          "kind": "task",
+          "text": "Prepare d4 by moving your c-pawn one square. After ...Nf6, advance the d-pawn two squares to challenge e5. If Black exchanges on d4, recapture with the c-pawn to keep two pawns in the centre.",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "c2c3",
+              "next": [
+                {
+                  "uci": "g8f6",
+                  "next": [
+                    {
+                      "uci": "d2d4",
+                      "next": [
+                        {
+                          "uci": "e5d4",
+                          "next": [
+                            {
+                              "uci": "c3d4",
+                              "next": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "The c-pawn can support d4 from c3.",
+            "Play c3, then d4 after ...Nf6. Answer ...exd4 with cxd4."
+          ],
+          "feedback": {
+            "b1c3": "Nc3 develops a piece, but occupies the square needed for this c-pawn plan.",
+            "d2d3": "d3 is a sound quieter plan. This exercise practises the two-square d-pawn break.",
+            "f3d4": "Follow the c3-d4 pawn plan. After Black captures on d4, recapture with the c-pawn to restore the central pawn pair."
+          }
+        }
+      ]
+    },
+    {
+      "id": "openings.queens-gambit",
+      "title": "The Queen's Gambit: pressure before recovery",
+      "requires": [
+        "openings.reasons"
+      ],
+      "terms": [
+        "Queen's Gambit",
+        "Queen's Gambit Declined",
+        "Queen's Gambit Accepted"
+      ],
+      "motifs": [
+        "castling"
+      ],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "After 1.d4 d5, c4 offers a wing pawn to challenge Black's central d5-pawn. If ...dxc4, that pawn no longer holds d5. If ...e6, Black supports d5 instead: the Queen's Gambit Declined. Develop pieces behind the pawn pressure rather than send the queen out to chase a pawn."
+        },
+        {
+          "kind": "task",
+          "text": "Challenge the d5-pawn with your c-pawn. Black declines with ...e6 instead of capturing. Then develop either knight to c3 or f3, bringing a piece towards the centre.",
+          "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq d6 0 2",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "c2c4",
+              "next": [
+                {
+                  "uci": "e7e6",
+                  "next": [
+                    {
+                      "uci": "b1c3",
+                      "next": []
+                    },
+                    {
+                      "uci": "g1f3",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "A pawn on c4 attacks d5.",
+            "Play c4. After ...e6, either Nc3 or Nf3 counts."
+          ],
+          "feedback": {
+            "c2c3": "c3 supports d4 but does not challenge d5. Practise the c4 pressure here.",
+            "d1a4": "An early queen move does not meet the knight-development objective."
+          }
+        },
+        {
+          "kind": "explain",
+          "text": "In the Queen's Gambit Accepted, Black plays ...dxc4. White can open the f1 bishop's diagonal with e3 and recover c4 while developing. In the line here Black strikes back with ...e5 instead of trying to hold the pawn with ...b5. Bxc4 recovers material and clears f1 for later castling, once the king knight also moves."
+        },
+        {
+          "kind": "task",
+          "text": "Open your king bishop by advancing the e-pawn one square. Black counters in the centre with ...e5. Recover the c4-pawn with that bishop, developing a piece at the same time.",
+          "fen": "rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "e2e3",
+              "next": [
+                {
+                  "uci": "e7e5",
+                  "next": [
+                    {
+                      "uci": "f1c4",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "The bishop on f1 needs e2 cleared.",
+            "Play e3, then Bxc4 after ...e5."
+          ],
+          "feedback": {
+            "e2e4": "e4 is another established plan. This task practises the quieter one-square e-pawn move and bishop recovery.",
+            "d1a4": "Qa4+ brings the queen out early. Practise recovering c4 with a developing bishop."
+          }
+        }
+      ]
+    },
+    {
+      "id": "openings.pawn-breaks",
+      "title": "French and Caro-Kann: challenge the pawn chain",
+      "requires": [
+        "openings.reasons"
+      ],
+      "terms": [
+        "French Defence",
+        "Caro-Kann",
+        "pawn chain",
+        "pawn break"
+      ],
+      "motifs": [],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "After e4, d4 and e5, White has a pawn chain with its base on d4. In the French Defence, Black has pawns on e6 and d5 and can challenge d4 with ...c5 in one move. White often replies c3 to support the base. Developing the b8 knight to c6 adds another attacker to d4. This plan targets d4; ...f6 is a different French break against e5."
+        },
+        {
+          "kind": "task",
+          "text": "Play Black. Advance the c-pawn to attack the base of the white pawn chain on d4. White supports it with c3 instead of exchanging on c5. Develop a knight to add a second attack on d4.",
+          "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+          "side": "onyx",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "c7c5",
+              "next": [
+                {
+                  "uci": "c2c3",
+                  "next": [
+                    {
+                      "uci": "b8c6",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "The c-pawn can reach c5 in one move in the French.",
+            "Play ...c5; after c3, play ...Nc6."
+          ],
+          "feedback": {
+            "f7f6": "...f6 is a known French break against e5, but this task targets the base on d4 with the c-pawn.",
+            "g8f6": "...Nf6 does not add an attack on d4 and puts the knight under attack from e5."
+          }
+        },
+        {
+          "kind": "explain",
+          "text": "The Caro-Kann starts ...c6 and ...d5. In the Advance Variation, Black can develop the light-squared bishop to f5 before playing ...e6, avoiding the French bishop blocked behind e6. The same ...c5 break can follow, but the c-pawn has spent two moves reaching c5. White may castle instead of capturing; Black can keep developing with ...Nc6."
+        },
+        {
+          "kind": "task",
+          "text": "Play Black in this Advance Caro-Kann position. Use the c-pawn to attack d4. White castles instead of exchanging on c5. Then develop a knight to add another attack on d4.",
+          "fen": "rn1qkbnr/pp3ppp/2p1p3/3pPb2/3P4/5N2/PPP1BPPP/RNBQK2R b KQkq - 1 5",
+          "side": "onyx",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "c6c5",
+              "next": [
+                {
+                  "uci": "e1g1",
+                  "next": [
+                    {
+                      "uci": "b8c6",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "The bishop is already outside the e6-d5 pawn chain.",
+            "Play ...c5. After White castles, play ...Nc6."
+          ],
+          "feedback": {
+            "g8h6": "...Nh6 develops a knight, but does not attack the base on d4.",
+            "f7f6": "This exercise practises the c-pawn break against d4, rather than a break against e5."
+          }
+        }
+      ]
+    },
+    {
+      "id": "openings.queen-sortie",
+      "title": "Meet an early queen with development",
+      "requires": [
+        "openings.reasons"
+      ],
+      "terms": [
+        "queen sortie"
+      ],
+      "motifs": [
+        "mate_threat",
+        "castling"
+      ],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "After 1.e4 e5 2.Qh5, the queen attacks e5. Defend it while developing with ...Nc6. If White adds Bc4, the queen and bishop threaten Qxf7 mate. Now ...g6 blocks the queen diagonal and attacks it. Do not play ...g6 before defending e5: Qxe5+ would fork the king and rook on h8. The move order matters."
+        },
+        {
+          "kind": "task",
+          "text": "Play Black. Develop the queenside knight to defend e5. White adds Bc4, threatening mate on f7, rather than retreating the queen. Block the queen diagonal to f7 with your g-pawn.",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2",
+          "side": "onyx",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "b8c6",
+              "next": [
+                {
+                  "uci": "f1c4",
+                  "next": [
+                    {
+                      "uci": "g7g6",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "Defend e5 before attacking the queen.",
+            "Play ...Nc6. After Bc4, play ...g6 to interrupt h5-g6-f7."
+          ],
+          "feedback": {
+            "g8f6": "At first ...Nf6 attacks the queen but leaves e5 unprotected. After Bc4 it also allows Qxf7 mate. Defend e5 first, then stop the mate threat.",
+            "g7g6": "Before ...Nc6, ...g6 allows Qxe5+, forking king and rook. First defend e5 with the queenside knight."
+          }
+        },
+        {
+          "kind": "explain",
+          "text": "White can keep the f7 threat with Qf3 instead of retreating to a quiet square. A knight on f6 blocks that file while developing. After White develops Nc3, ...Bc5 brings the bishop towards f2 and clears f8. Black is ready to castle next; there is no need to chase the queen at every turn."
+        },
+        {
+          "kind": "task",
+          "text": "White has renewed the f7 threat with Qf3. Block the f-file by developing your king knight. After Nc3, develop your king bishop onto the diagonal towards f2, clearing the way to castle.",
+          "fen": "r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4",
+          "side": "onyx",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "g8f6",
+              "next": [
+                {
+                  "uci": "b1c3",
+                  "next": [
+                    {
+                      "uci": "f8c5",
+                      "next": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": [
+            "The knight can interrupt f3-f7 from f6.",
+            "Play ...Nf6; after Nc3, play ...Bc5."
+          ],
+          "feedback": {
+            "f8c5": "Before ...Nf6 this leaves Qxf7 mate. Stop that threat first.",
+            "f8e7": "Before ...Nf6, ...Be7 leaves Qxf7 mate. After ...Nf6, ...Be7 is another way to prepare castling, but this task asks for the diagonal towards f2."
+          }
+        }
+      ]
+    },
+    {
       "id": "structure.pawns",
       "terms": ["doubled pawn", "doubled pawns", "isolated pawn", "isolated pawns", "passed pawn", "passed pawns"],
       "motifs": [],

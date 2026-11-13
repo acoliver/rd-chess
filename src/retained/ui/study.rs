@@ -223,7 +223,9 @@ impl GameUi {
             let active = matches!(screen, Screen::Lesson | Screen::Puzzle);
             self.native.world.set_active(
                 widgets.panel,
-                active || (state.why && !state.panel.is_empty()),
+                active
+                    || (!state.panel.is_empty()
+                        && matches!(screen, Screen::Play | Screen::GameOver)),
             )?;
             self.native.world.set_active(widgets.commands, active)?;
         }

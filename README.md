@@ -119,6 +119,31 @@ seeded marble remain procedural source assets, not copied image textures.
   Resize and unmap/remap affect presentation only; camera changes never rewrite
   the saved position. `--capture` and `--window` cannot be combined.
 
+### Hints during play
+
+Open the game menu with Escape and choose Hint when playing a friend or on your
+turn against the computer. The first press gives text without naming a square.
+The next press names and rings the suggested piece without square names; the
+third adds an arrow and names its source and destination squares.
+Hints return to the board and never play a move. Hint is unavailable during the
+computer's turn, while a hint is being analysed, during promotion, and after the
+game ends. A move, undo, restart, load or departure from play clears the hint.
+An active Hint or Why? explanation replaces the last-move rings and checked-king
+outline. Those play marks return when the overlay clears.
+
+Hints use neutral search on the same retained CPU queue as computer moves, without
+opponent noise or style. The analysis is bounded to 20,000 nodes and depth three;
+verified move facts use a separate 10,000-node, depth-two explanation budget.
+A capture, check, promotion or castling prompt requires a verified fact from
+`explain_move`. Quiet advice identifies the search preference and its completed
+depth and node count, without claiming a tactical proof. A claimable fifty-move
+or threefold draw offers draw-claim advice without suggesting a move. If no search
+iteration completes, the hint reports those limits without suggesting a move.
+Neither outcome escalates to a ring or arrow. Queue backpressure keeps Hint waiting
+for admission. Results must match both the pending ticket and game generation
+before publication. Each level uses the live Status announcement; only the third
+level names source and destination squares.
+
 ## Accessibility
 
 The game supplies names and move descriptions through the engine's native UI
@@ -150,13 +175,14 @@ with `Draw by agreement`. The computer declines offers and still claims rule-bas
 draws.
 
 Lesson and puzzle rings and arrows append coordinates to the live status.
-Hints name the piece and square at the second level, then the suggested move at
-the third level. Earlier hints do not reveal those coordinates. Review and Why?
-arrows append their coordinates too, built from the arrows that are drawn, for
-example "Better move arrow: d2 to d4. Threat arrow: f5 to f2". The description
-goes when the arrows do, after a move, an undo or leaving the screen. Selecting a
-piece and clicking a square it cannot reach puts the reason in the status line
-and the live status, for example "The bishop is pinned to your king".
+During play, hints name the piece without square names at the second level. Only
+the third level names the suggested move's source and destination squares.
+Review and Why? arrows append their coordinates too, built from the arrows that
+are drawn, for example "Better move arrow: d2 to d4. Threat arrow: f5 to f2".
+The description goes when the arrows do, after a move, an undo or leaving the
+screen. Selecting a piece and clicking a square it cannot reach puts the reason
+in the status line and the live status, for example "The bishop is pinned to your
+king".
 
 The engine currently exposes editable text as role Text with only a Focus action.
 It cannot represent editable values, caret or selection, or accept semantic
@@ -614,11 +640,11 @@ budgets and special moves. `tests/cli.rs` checks the CLI with graphics disabled.
 
 ## Offline course and puzzles
 
-`teaching::course` embeds a versioned first course with 18 original lessons and 33 board
+`teaching::course` embeds a versioned first course with 22 original lessons and 41 board
 tasks, plus 300 CC0 Lichess puzzles. Both work without a viewer or network access.
 The course covers piece movement, check, basic mates, hanging pieces and counting,
-forks, pins, skewers, opening principles, mixed practice, elementary endgames, pawn
-structure, open files, outposts and choosing a plan.
+forks, pins, skewers, opening principles and plans, mixed practice, elementary
+endgames, pawn structure, open files, outposts and choosing a plan.
 The endgames teach king-and-pawn support, opposition, the square rule, piece trades
 and queen technique without stalemate. They unlock after `rules.check` and
 `mates.ladder`. The course validates all prerequisites, positions and solution

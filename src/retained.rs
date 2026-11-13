@@ -200,6 +200,7 @@ mod clipboard_tests;
 mod driver;
 #[cfg(test)]
 mod editing_tests;
+mod hints;
 mod host;
 mod interaction;
 mod lesson_links;
@@ -225,3 +226,5 @@ pub use menus::Screen;
 pub use pump::ProgressPump;
 pub use training::training_move_pixels;
 pub use ui::title_layout;
+#[cfg(test)]
+mod hint_tests;
