@@ -8,6 +8,7 @@ fn cpu_inspections_reject_every_cross_mode_pair() {
         vec!["--lesson", "tactics.fork"],
         vec!["--puzzle", "00008"],
         vec!["--pgn-check", "unused.pgn"],
+        vec!["--review-pgn", "unused.pgn"],
         vec!["--inspect-title"],
     ];
     for (i, first) in modes.iter().enumerate() {
@@ -114,6 +115,9 @@ fn pgn_and_review_modes_are_mutually_exclusive_in_either_order() {
     let help = String::from_utf8_lossy(&output.stdout);
     for flag in [
         "--pgn-check",
+        "--review-pgn",
+        "--review-game",
+        "--review-side",
         "--review-moves",
         "--review-fen",
         "--data-dir",
@@ -185,6 +189,76 @@ fn review_arguments_and_records_fail_before_writing() {
     let output = cli().args(["--review-moves", ""]).output().unwrap();
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("0/0"));
+}
+#[test]
+fn review_pgn_errors_and_option_dependencies_are_checked_without_output() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("bad.pgn");
+    std::fs::write(&path, "1. e4 e4 *").unwrap();
+    let output = cli().arg("--review-pgn").arg(&path).output().unwrap();
+    assert_failure(&output, "game 1, ply 2");
+    assert_failure(&output, "token");
+    assert!(output.stdout.is_empty());
+
+    for (args, message) in [
+        (
+            vec!["--review-game", "2"],
+            "--review-game requires --review-pgn",
+        ),
+        (
+            vec!["--review-side", "white"],
+            "--review-side requires --review-pgn",
+        ),
+        (
+            vec!["--review-pgn", "missing.pgn", "--review-game", "0"],
+            "at least 1",
+        ),
+        (
+            vec!["--review-pgn", "missing.pgn", "--review-side", "green"],
+            "must be white or black",
+        ),
+        (
+            vec!["--review-pgn", "missing.pgn", "--window"],
+            "--review-pgn cannot be combined",
+        ),
+        (
+            vec![
+                "--review-pgn",
+                "missing.pgn",
+                "--lesson",
+                "rules.first-moves",
+            ],
+            "--review-pgn cannot be combined",
+        ),
+    ] {
+        let output = cli().args(args).output().unwrap();
+        assert_failure(&output, message);
+        assert!(output.stdout.is_empty());
+    }
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "production budget: run cargo test --release --test cli review_pgn_selects_second_game_and_reports_hanging_queen -- --ignored"]
+fn review_pgn_selects_second_game_and_reports_hanging_queen() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("games.pgn");
+    std::fs::write(
+        &path,
+        "1. e4 e5 *\n[SetUp \"1\"]\n[FEN \"4k3/8/8/8/r7/8/8/3QK3 w - - 0 1\"]\n[Result \"*\"]\n1. Qd4 Rxd4 *\n",
+    )
+    .unwrap();
+    let output = cli()
+        .arg("--review-pgn")
+        .arg(&path)
+        .args(["--review-game", "2", "--review-side", "white"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("1 | Qd4 |"), "{text}");
+    assert!(text.contains(" | blunder |"), "{text}");
+    assert!(text.contains("ply 1: Qd4 (blunder"), "{text}");
 }
 
 #[test]

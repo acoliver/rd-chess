@@ -453,6 +453,13 @@ only `--pgn-check`; it rejects review, explanation, lesson, puzzle, scene, save,
 play and `--data-dir` options,
 including explicit rendering defaults, and never opens a window.
 
+`--review-pgn games.pgn [--review-game N] [--review-side white|black]` reviews
+one parsed game using its initial FEN and main-line moves. Game numbering starts
+at 1 and defaults to the first game. The reviewed side defaults to the initial
+side to move; `--review-side` overrides it. Parsing errors name the game, ply
+and token, and no review table is printed for malformed files. `--review-game`
+and `--review-side` require `--review-pgn`.
+
 ### PGN clipboard
 
 Copy PGN sends the same export as Export PGN to the engine's OS clipboard service
@@ -693,21 +700,23 @@ The CPU-only manual interface does not require the viewer or a graphics device:
 cargo run --locked -j4 -- --review-moves "g1f3 g8f6 b1c3 b8c6"
 cargo run --locked -j4 -- --review-moves "d1d4 a4d4" \
   --review-fen "4k3/8/8/8/r7/8/8/3QK3 w - - 0 1"
+cargo run --locked -j4 -- --review-pgn games.pgn --review-game 2 --review-side white
 ```
 
 The table covers both sides; CLI teachable moments belong to the initial side to
 move (white by default, black for a black-to-move FEN). The library accepts either
-player independently. `--review-fen` requires `--review-moves`. Review cannot be
-combined with game/editor/rendering actions or `--explain`, `--lesson`, or `--puzzle`, `--pgn-check` or `--data-dir`.
-The six CPU inspection modes, including `--pgn-check` and `--inspect-title`, are mutually exclusive;
-explicitly supplied rendering defaults such as `--view hero` are still rendering options.
+player independently. `--review-fen` requires `--review-moves`. Review modes cannot be
+combined with game/editor/rendering actions or other CPU inspection modes. The seven CPU
+inspection modes (`--explain`, `--review-moves`, `--lesson`, `--puzzle`, `--pgn-check`,
+`--review-pgn` and `--inspect-title`) are mutually exclusive; explicitly supplied rendering
+defaults such as `--view hero` are still rendering options.
 `--inspect-title` requires the viewer feature but no GPU or window. Its only accepted options are
 `--width` and `--height`, which resolve the NativeUi title rectangles at the requested viewport.
 The window smoke passes `--inspect-title --width 960 --height 720` separately from its overhead
 capture command. Layout inspection rejects `--view` because camera orientation does not affect UI geometry.
 The output includes all nine authored rows. Continue is hidden when no resumable game exists, so the
 smoke uses entry coordinates only after creating a current save, when Continue is visible.
-PGN `--review <file.pgn>` is not implemented. In the window, Review on the result panel opens the native review
+PGN `--review-pgn <file.pgn>` reviews one selected game without a window or graphics device. In the window, Review on the result panel opens the native review
 screen. Review games on the title lists finished current/manual saves. A saved
 result or a terminal replayed position distinguishes finished games; there is no
 separate finished flag or automatic archive beyond current and three manual slots.

@@ -18,6 +18,23 @@ pub fn run(text: &str, fen: Option<&str>) -> Result<(), Box<dyn Error>> {
         state.play(chess_move)?;
         moves.push(chess_move);
     }
+    run_game(initial, moves, player)
+}
+
+pub fn run_pgn(
+    game: &chess3d::rules::pgn::PgnGame,
+    player: Option<Side>,
+) -> Result<(), Box<dyn Error>> {
+    let initial = ChessState::from_fen(game.initial_fen())?;
+    let player = player.unwrap_or_else(|| initial.side_to_move());
+    run_game(initial, game.moves().to_vec(), player)
+}
+
+fn run_game(
+    initial: ChessState,
+    moves: Vec<chess3d::rules::LegalMove>,
+    player: Side,
+) -> Result<(), Box<dyn Error>> {
     let mut review = Review::new(initial, moves, player, ReviewConfig::default())?;
     let cancel = AtomicBool::new(false);
     while review.advance(&cancel)? == ReviewStep::Advanced {}
