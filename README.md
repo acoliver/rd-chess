@@ -720,8 +720,11 @@ PGN `--review-pgn <file.pgn>` reviews one selected game without a window or grap
 screen. Review games on the title lists finished current/manual saves. A saved
 result or a terminal replayed position distinguishes finished games; there is no
 separate finished flag or automatic archive beyond current and three manual slots.
-Two-player records do not identify a learner, so review selects the initial side
-to move. Computer records retain the human side.
+Two-player and imported records do not identify a learner, so review starts with
+the initial side to move (White in a normal game); the Review Black / Review
+White button switches sides and restarts the analysis for that side without
+changing the saved game. Computer records retain the human side, and the button
+is disabled for them.
 
 The complete scrollable SAN list and Start/Back/Next/End replay controls remain
 available while neutral analysis runs. Each retained tick submits at most one
