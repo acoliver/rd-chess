@@ -946,7 +946,7 @@
         },
         {
           "kind": "task",
-          "text": "Finish the course by delivering any mate in one.",
+          "text": "Finish this mixed practice by delivering any mate in one.",
           "fen": "7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",
           "side": "ivory",
           "goal": "any_mate",
@@ -971,6 +971,169 @@
             "squares": [],
             "arrows": []
           }
+        }
+      ]
+    },
+    {
+      "id": "endgames.king-pawn",
+      "title": "Help a pawn reach the last rank",
+      "requires": ["rules.check", "mates.ladder"],
+      "motifs": ["promotion"],
+      "terms": ["key square", "key squares", "opposition"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "An extra pawn is useful only if you can promote it. When the enemy king is too far away, push. When it blocks the way, bring your king ahead of the pawn. Check whose turn it is before counting the moves."
+        },
+        {
+          "kind": "task",
+          "text": "Advance the passed pawn and promote it to a queen. The black king is too far away to stop it.",
+          "fen": "1k6/8/4KP2/8/8/8/8/8 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [{"uci": "f6f7", "next": [{"uci": "b8c7", "next": [{"uci": "f7f8q", "next": []}]}]}],
+          "hints": ["The pawn needs two moves to reach f8.", "Play f6-f7, then f7-f8=Q."],
+          "feedback": {"e6d5": "The king need not retreat. Practise pushing the pawn while the black king is far away."}
+        },
+        {
+          "kind": "explain",
+          "text": "For a white pawn on e5 against a bare king, d6, e6 and f6 are key squares. Getting your king onto one of these squares secures promotion with careful play. This rule is for a pawn away from the edge; a rook pawn needs separate care."
+        },
+        {
+          "kind": "task",
+          "text": "Occupy a key square with your king before pushing the e-pawn. Either reachable key square counts.",
+          "fen": "5k2/8/8/3KP3/8/8/8/8 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [{"uci": "d5e6", "next": []}, {"uci": "d5d6", "next": []}],
+          "hints": ["The squares d6, e6 and f6 are in front of this pawn.", "Both Kd6 and Ke6 reach a key square. For example, Kd6 ...Kf7 Kd7 ...Kf8 e6 ...Kg7 e7 ...Kf7 e8=Q wins with king support."],
+          "feedback": {"e5e6": "This task practises king support first. Occupy a key square with the king instead of the pawn."},
+          "annotations": {"squares": ["d6", "e6", "f6"]}
+        },
+        {
+          "kind": "explain",
+          "text": "Direct opposition means the kings face each other on a rank or file with one empty square between them. With no other move available, the side to move must give way. Here Kd6 takes opposition against the king on d8. When that king steps aside, enter the seventh rank and support the pawn from beside its file."
+        },
+        {
+          "kind": "task",
+          "text": "Take direct opposition, then enter the seventh rank when Black gives way. Move your king off the e-file while keeping e8 protected, then advance the pawn and promote to a queen.",
+          "fen": "3k4/8/4K3/4P3/8/8/8/8 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [{"uci": "e6d6", "next": [{"uci": "d8c8", "next": [{"uci": "d6e7", "next": [{"uci": "c8b8", "next": [{"uci": "e7f7", "next": [{"uci": "b8c7", "next": [{"uci": "e5e6", "next": [{"uci": "c7d6", "next": [{"uci": "e6e7", "next": [{"uci": "d6d7", "next": [{"uci": "e7e8q", "next": []}]}]}]}]}]}]}, {"uci": "e7f8", "next": [{"uci": "b8c7", "next": [{"uci": "e5e6", "next": [{"uci": "c7d6", "next": [{"uci": "e6e7", "next": [{"uci": "d6d7", "next": [{"uci": "e7e8q", "next": []}]}]}]}]}]}]}, {"uci": "e7d7", "next": [{"uci": "b8a7", "next": [{"uci": "e5e6", "next": [{"uci": "a7a6", "next": [{"uci": "e6e7", "next": [{"uci": "a6b6", "next": [{"uci": "e7e8q", "next": []}]}]}]}]}]}]}, {"uci": "e7d8", "next": [{"uci": "b8a7", "next": [{"uci": "e5e6", "next": [{"uci": "a7a6", "next": [{"uci": "e6e7", "next": [{"uci": "a6b6", "next": [{"uci": "e7e8q", "next": []}]}]}]}]}]}]}]}]}]}]}],
+          "hints": ["Face the king on d8 across the empty d7 square.", "Start Kd6; after ...Kc8, enter with Ke7.", "After ...Kb8, Kd7, Kd8, Kf7 and Kf8 all clear the e-file and protect e8. Black will step away before you push.", "Then push e6, e7 and e8=Q against the scripted replies."],
+          "feedback": {"e6f5": "That leaves the sixth rank. Practise Kd6 to make the defending king give way."},
+          "annotations": {"squares": ["d6", "d7", "d8"]}
+        }
+      ]
+    },
+    {
+      "id": "endgames.square",
+      "title": "Count a pawn race with the square rule",
+      "requires": ["rules.check", "mates.ladder"],
+      "motifs": ["promotion"],
+      "terms": ["square rule", "pawn race"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "The square rule compares a passed pawn's remaining moves with the enemy king's distance. From d5 a white pawn needs three moves to reach d8. Its square runs from d5 to g5 to g8 to d8. A bare king inside that square can catch an unsupported pawn; outside it, the king must enter on its turn or the pawn escapes. Count the side to move. A starting pawn's two-square move changes the count, and other pieces or blocked routes can change the result."
+        },
+        {
+          "kind": "task",
+          "text": "White moves first. The black king on h4 is outside the square. Use the pawn's head start to win the race and promote to a queen.",
+          "fen": "8/8/8/3P4/7k/8/8/K7 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [{"uci": "d5d6", "next": [{"uci": "h4g5", "next": [{"uci": "d6d7", "next": [{"uci": "g5f6", "next": [{"uci": "d7d8q", "next": []}]}]}]}]}],
+          "hints": ["Count three pawn moves, starting now.", "Play d6, then d7 and d8=Q."],
+          "feedback": {"a1b2": "That spends the pawn's head start. Practise advancing the pawn immediately."},
+          "annotations": {"squares": ["d5", "g5", "g8", "d8"]}
+        },
+        {
+          "kind": "explain",
+          "text": "Now Black moves and the king is on g5, inside the square. Approach the pawn from the side, avoiding its attacks. Against the pawn pushes shown here, the king reaches e6 in time to capture on d7. With only the two kings left, the result is a draw."
+        },
+        {
+          "kind": "task",
+          "text": "Play Black and draw by keeping your king inside the pawn's square and catching it. Approach its promotion square from the side. Capturing the queen as it promotes also draws.",
+          "fen": "8/8/8/3P2k1/8/8/8/K7 b - - 0 1",
+          "side": "onyx",
+          "goal": "line",
+          "solutions": [{"uci": "g5f6", "next": [{"uci": "d5d6", "next": [{"uci": "f6e6", "next": [{"uci": "d6d7", "next": [{"uci": "e6d7", "next": []}, {"uci": "e6e7", "next": [{"uci": "d7d8q", "next": [{"uci": "e7d8", "next": []}]}]}]}]}, {"uci": "f6f7", "next": [{"uci": "d6d7", "next": [{"uci": "f7e7", "next": [{"uci": "d7d8q", "next": [{"uci": "e7d8", "next": []}]}]}]}]}]}]}, {"uci": "g5f5", "next": [{"uci": "d5d6", "next": [{"uci": "f5e6", "next": [{"uci": "d6d7", "next": [{"uci": "e6d7", "next": []}, {"uci": "e6e7", "next": [{"uci": "d7d8q", "next": [{"uci": "e7d8", "next": []}]}]}]}]}, {"uci": "f5f6", "next": [{"uci": "d6d7", "next": [{"uci": "f6e7", "next": [{"uci": "d7d8q", "next": [{"uci": "e7d8", "next": []}]}]}]}]}]}]}, {"uci": "g5g6", "next": [{"uci": "d5d6", "next": [{"uci": "g6f6", "next": [{"uci": "d6d7", "next": [{"uci": "f6e7", "next": [{"uci": "d7d8q", "next": [{"uci": "e7d8", "next": []}]}]}]}]}, {"uci": "g6f7", "next": [{"uci": "d6d7", "next": [{"uci": "f7e7", "next": [{"uci": "d7d8q", "next": [{"uci": "e7d8", "next": []}]}]}]}]}]}]}],
+          "hints": ["Approach the promotion square, not the pawn's starting square. The moves ...Kf5, ...Kf6 and ...Kg6 all keep you in time.", "After d6, head for e6 to capture on d7. You can also reach e7 and capture on d8 after promotion. The pawn on d6 attacks e7, so do not enter e7 too early."],
+          "feedback": {"g5h4": "That steps outside the square and lets the pawn escape. Approach the pawn from the side."},
+          "annotations": {"squares": ["g5", "f6", "e6", "d7"]}
+        }
+      ]
+    },
+    {
+      "id": "endgames.trade",
+      "title": "Trade into a winning pawn ending",
+      "requires": ["rules.check", "mates.ladder"],
+      "motifs": ["exchange", "promotion"],
+      "terms": ["simplify", "pawn ending"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "To simplify is to reduce the pieces on the board. An extra pawn does not make every trade good: calculate the pawn ending first. In these positions, exchanging the last pair of pieces leaves a passed pawn that the enemy king cannot catch. The recaptures are scripted practice replies, not a claim that the opponent must choose them."
+        },
+        {
+          "kind": "task",
+          "text": "Exchange the last pair of rooks, then advance your passed pawn and promote to a queen. Count the pawn race before offering the trade.",
+          "fen": "rk6/8/4KP2/8/8/8/8/R7 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [{"uci": "a1a8", "next": [{"uci": "b8a8", "next": [{"uci": "f6f7", "next": [{"uci": "a8b7", "next": [{"uci": "f7f8q", "next": []}]}]}]}]}],
+          "hints": ["The king recapturing on a8 will be far from f8.", "Play Ra1xa8+, then f7 and f8=Q."],
+          "feedback": {"f6f7": "This task practises exchanging rooks first, leaving the defender without a rook to stop the pawn."}
+        },
+        {
+          "kind": "task",
+          "text": "Exchange the last pair of queens, then advance your passed pawn and promote to a queen. After the trade your king keeps the defender away from the pawn.",
+          "fen": "2kq4/8/4KP2/8/8/8/8/3Q4 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [{"uci": "d1d8", "next": [{"uci": "c8d8", "next": [{"uci": "f6f7", "next": [{"uci": "d8c7", "next": [{"uci": "f7f8q", "next": []}]}]}]}]}],
+          "hints": ["Remove the queen that can stop the pawn.", "Play Qd1xd8+, then f7 and f8=Q."],
+          "feedback": {"f6f7": "This exercise asks you to trade queens first and calculate the resulting pawn ending."}
+        }
+      ]
+    },
+    {
+      "id": "endgames.queen",
+      "title": "Win with a queen without stalemate",
+      "requires": ["rules.check", "mates.ladder"],
+      "terms": ["escape square"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "Against a bare king, use the queen to reduce its space and bring your king closer. Keep the queen out of capture and leave an escape square whenever you are not giving check. Before each move, ask whether the defender will have a legal reply. A king with no legal move and no check is stalemated, even when you have a queen."
+        },
+        {
+          "kind": "task",
+          "text": "Cut the black king off on the g-file with a quiet queen barrier. Keep your queen safe and leave h7 free so Black is not stalemated.",
+          "fen": "7k/8/8/5K2/4Q3/8/8/8 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [{"uci": "e4g4", "next": []}, {"uci": "e4g2", "next": []}],
+          "hints": ["Keep the queen away from the corner king.", "Both Qg2 and Qg4 control the g-file while leaving ...Kh7 legal."],
+          "feedback": {"e4e8": "That check is legal. This exercise asks for a quiet queen barrier on the g-file with h7 left free."},
+          "annotations": {"squares": ["g4", "h7"]}
+        },
+        {
+          "kind": "explain",
+          "text": "Near the corner, check for stalemate before tightening the queen's grip. Here Qg6 covers g8, g7 and h7 without checking h8, leaving Black no move. Qg7 mates immediately. Another winning route is Kf7, leaving h7 open; after ...Kh7, Qh4, Qh5 and Qg7 all mate."
+        },
+        {
+          "kind": "task",
+          "text": "Checkmate Black without stalemating it. Look for a mate now, or bring your king closer before finishing. Every mating move counts.",
+          "fen": "7k/8/5K2/6Q1/8/8/8/8 w - - 0 1",
+          "side": "ivory",
+          "goal": "any_mate",
+          "solutions": [{"uci": "f6f7", "next": [{"uci": "h8h7", "next": [{"uci": "g5h5", "next": []}]}]}],
+          "hints": ["A mate must check the king and cover every escape. A quiet move that removes all escapes would be stalemate.", "Qg7 mates immediately. If you want to practise king support first, Kf7 leaves the forced reply ...Kh7.", "After Kf7 ...Kh7, Qh4, Qh5 and Qg7 all give mate."],
+          "feedback": {"g5g6": "Qg6 is stalemate: h8 is not in check, but g8, g7 and h7 are all covered. Checkmate with Qg7, or bring the king to f7 first."},
+          "annotations": {"squares": ["h7", "g8", "g7"]}
         }
       ]
     },

@@ -59,6 +59,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     if let Some(moves) = &options.review_moves {
         return review_cli::run(moves, options.review_fen.as_deref());
     }
+    if let Some(path) = &options.review_pgn {
+        let games = read_pgn(path).map_err(|error| error.to_string())?;
+        let index = options.review_game.unwrap_or(1);
+        let game = games
+            .get(index - 1)
+            .ok_or_else(|| format!("PGN has no game {index}"))?;
+        return review_cli::run_pgn(game, options.review_side);
+    }
     if let Some(path) = &options.pgn_check {
         return check_pgn(path).map_err(|error| error.to_string().into());
     }
@@ -79,7 +87,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn check_pgn(path: &std::path::Path) -> Result<(), Box<dyn Error>> {
+fn read_pgn(path: &std::path::Path) -> Result<Vec<chess3d::rules::pgn::PgnGame>, Box<dyn Error>> {
     use chess3d::rules::pgn::{MAX_INPUT_BYTES, PgnError, PgnErrorKind, parse};
     use std::io::Read;
     let mut bytes = Vec::new();
@@ -95,7 +103,12 @@ fn check_pgn(path: &std::path::Path) -> Result<(), Box<dyn Error>> {
         }
         .into());
     }
-    let games = parse(std::str::from_utf8(&bytes)?)?;
+    parse(std::str::from_utf8(&bytes)?)
+        .map_err(|error| -> Box<dyn Error> { error.to_string().into() })
+}
+
+fn check_pgn(path: &std::path::Path) -> Result<(), Box<dyn Error>> {
+    let games = read_pgn(path)?;
     for (index, game) in games.iter().enumerate() {
         println!(
             "Game {}: {} {}",
@@ -365,6 +378,9 @@ mod game_start_tests {
             lesson: None,
             puzzle: None,
             pgn_check: None,
+            review_pgn: None,
+            review_game: None,
+            review_side: None,
         };
         let make_driver = || {
             chess3d::retained::BoardDriver::with_board(

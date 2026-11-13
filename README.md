@@ -152,8 +152,11 @@ draws.
 Lesson and puzzle rings and arrows append coordinates to the live status.
 Hints name the piece and square at the second level, then the suggested move at
 the third level. Earlier hints do not reveal those coordinates. Review and Why?
-arrows do not yet append separate coordinate descriptions to the live status;
-their explanation text remains available in the study and review panels.
+arrows append their coordinates too, built from the arrows that are drawn, for
+example "Better move arrow: d2 to d4. Threat arrow: f5 to f2". The description
+goes when the arrows do, after a move, an undo or leaving the screen. Selecting a
+piece and clicking a square it cannot reach puts the reason in the status line
+and the live status, for example "The bishop is pinned to your king".
 
 The engine currently exposes editable text as role Text with only a Focus action.
 It cannot represent editable values, caret or selection, or accept semantic
@@ -450,6 +453,13 @@ only `--pgn-check`; it rejects review, explanation, lesson, puzzle, scene, save,
 play and `--data-dir` options,
 including explicit rendering defaults, and never opens a window.
 
+`--review-pgn games.pgn [--review-game N] [--review-side white|black]` reviews
+one parsed game using its initial FEN and main-line moves. Game numbering starts
+at 1 and defaults to the first game. The reviewed side defaults to the initial
+side to move; `--review-side` overrides it. Parsing errors name the game, ply
+and token, and no review table is printed for malformed files. `--review-game`
+and `--review-side` require `--review-pgn`.
+
 ### PGN clipboard
 
 Copy PGN sends the same export as Export PGN to the engine's OS clipboard service
@@ -604,11 +614,16 @@ budgets and special moves. `tests/cli.rs` checks the CLI with graphics disabled.
 
 ## Offline course and puzzles
 
-`teaching::course` embeds a versioned first course with 12 original lessons and 19 board
+`teaching::course` embeds a versioned first course with 22 original lessons and 38 board
 tasks, plus 300 CC0 Lichess puzzles. Both work without a viewer or network access.
 The course covers piece movement, check, basic mates, hanging pieces and counting,
-forks, pins, skewers, opening principles and mixed practice. It validates all
-prerequisites, positions and solution branches before a runner can use them.
+forks, pins, skewers, discovered attacks, double check, removing the defender,
+opening principles, mixed practice, elementary endgames, pawn structure, open files,
+outposts and choosing a plan.
+The endgames teach king-and-pawn support, opposition, the square rule, piece trades
+and queen technique without stalemate. They unlock after `rules.check` and
+`mates.ladder`. The course validates all prerequisites, positions and solution
+branches before a runner can use them.
 
 ```sh
 cargo run --locked -p chess3d -- --lesson rules.first-moves
@@ -645,16 +660,16 @@ after the named move, including searched replies and alternatives; the original
 record stays unchanged. At engine revision `42d1ac5c`, native accessibility exposes
 paragraph text but has no per-span link role or link action identity.
 
-Review moments and details retain their existing wheel scrolling and size the
-scroll content from the engine's full text height. The study/Why? panel has no
-text scrolling or paging control. When its measured content exceeds the fixed
-height, it shows the fitting prefix followed by `...` and prints a truncation
-notice to stderr. Resizing measures the complete source again, so a wider panel
-can restore omitted text. The engine has no automatic ellipsis and accepts no
-U+2026 ellipsis character, so the game uses three ASCII periods. Engine spans
-provide colour only, without bold, italic or mixed font sizes within a paragraph.
-CPU tests cover ordered spans, authored breaks, line and glyph bounds, resize
-recovery and scrolling to the final review line at 800x600 and 1200x900. Metal
+Review moments, review details and the study/Why? panel share engine scroll
+viewports sized from the full measured text height. Use the wheel over the text,
+Tab to focus the study viewport, or click its plain text area; Up/Down scroll by
+one wheel line and PageUp/PageDown by one viewport while it or a link inside it
+has focus. Next starts the new step at the top. Resizing reflows the complete
+source and clamps the offset to the new bounds. Links remain focusable and
+clickable at their scrolled positions. Engine spans provide colour only, without
+bold, italic or mixed font sizes within a paragraph. CPU tests cover ordered
+spans, authored breaks, line and glyph bounds, wheel and keyboard scrolling,
+Next reset, resize clamping and lower links at 800x600 and 1200x900. Metal
 reading and rendering checks remain separate.
 
 Native menu and study panels use a shared alpha of 1.0 so the board cannot show
@@ -687,26 +702,31 @@ The CPU-only manual interface does not require the viewer or a graphics device:
 cargo run --locked -j4 -- --review-moves "g1f3 g8f6 b1c3 b8c6"
 cargo run --locked -j4 -- --review-moves "d1d4 a4d4" \
   --review-fen "4k3/8/8/8/r7/8/8/3QK3 w - - 0 1"
+cargo run --locked -j4 -- --review-pgn games.pgn --review-game 2 --review-side white
 ```
 
 The table covers both sides; CLI teachable moments belong to the initial side to
 move (white by default, black for a black-to-move FEN). The library accepts either
-player independently. `--review-fen` requires `--review-moves`. Review cannot be
-combined with game/editor/rendering actions or `--explain`, `--lesson`, or `--puzzle`, `--pgn-check` or `--data-dir`.
-The six CPU inspection modes, including `--pgn-check` and `--inspect-title`, are mutually exclusive;
-explicitly supplied rendering defaults such as `--view hero` are still rendering options.
+player independently. `--review-fen` requires `--review-moves`. Review modes cannot be
+combined with game/editor/rendering actions or other CPU inspection modes. The seven CPU
+inspection modes (`--explain`, `--review-moves`, `--lesson`, `--puzzle`, `--pgn-check`,
+`--review-pgn` and `--inspect-title`) are mutually exclusive; explicitly supplied rendering
+defaults such as `--view hero` are still rendering options.
 `--inspect-title` requires the viewer feature but no GPU or window. Its only accepted options are
 `--width` and `--height`, which resolve the NativeUi title rectangles at the requested viewport.
 The window smoke passes `--inspect-title --width 960 --height 720` separately from its overhead
 capture command. Layout inspection rejects `--view` because camera orientation does not affect UI geometry.
 The output includes all nine authored rows. Continue is hidden when no resumable game exists, so the
 smoke uses entry coordinates only after creating a current save, when Continue is visible.
-PGN `--review <file.pgn>` is not implemented. In the window, Review on the result panel opens the native review
+PGN `--review-pgn <file.pgn>` reviews one selected game without a window or graphics device. In the window, Review on the result panel opens the native review
 screen. Review games on the title lists finished current/manual saves. A saved
 result or a terminal replayed position distinguishes finished games; there is no
 separate finished flag or automatic archive beyond current and three manual slots.
-Two-player records do not identify a learner, so review selects the initial side
-to move. Computer records retain the human side.
+Two-player and imported records do not identify a learner, so review starts with
+the initial side to move (White in a normal game); the Review Black / Review
+White button switches sides and restarts the analysis for that side without
+changing the saved game. Computer records retain the human side, and the button
+is disabled for them.
 
 The complete scrollable SAN list and Start/Back/Next/End replay controls remain
 available while neutral analysis runs. Each retained tick submits at most one
