@@ -16,6 +16,10 @@ impl BoardDriver {
                 self.training.as_mut().expect("training").band = band;
                 self.next_puzzle()?;
             }
+            MenuAction::PuzzleTactic(index) => {
+                self.training.as_mut().expect("training").tactic = index;
+                self.next_puzzle()?;
+            }
             MenuAction::StudyNext => self.study_next()?,
             MenuAction::StudyBack => self.study_back()?,
             MenuAction::StudyHint => self.study_hint(),
@@ -207,14 +211,13 @@ impl BoardDriver {
         let training = self.training.as_mut().expect("training");
         training.save_progress();
         let puzzles = training.puzzles.puzzles();
-        let index = (0..puzzles.len())
+        let found = (0..puzzles.len())
             .map(|offset| (training.puzzle_cursor + offset) % puzzles.len())
-            .find(|&index| {
-                training
-                    .band
-                    .is_none_or(|band| crate::teaching::rating_band(puzzles[index].rating) == band)
-            })
-            .expect("bundled rating band has puzzles");
+            .find(|&index| training.matches_choice(&puzzles[index]));
+        let Some(index) = found else {
+            training.panel = training.empty_message();
+            return Ok(());
+        };
         let puzzle = puzzles[index].clone();
         training.puzzle_cursor = (index + 1) % puzzles.len();
         self.begin_puzzle(puzzle)

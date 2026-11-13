@@ -24,29 +24,23 @@ impl BoardDriver {
                 (format!("{mark} {}", lesson.title), enabled)
             })
             .collect();
-        let bands = [
-            None,
-            Some("under-1200"),
-            Some("1200-1799"),
-            Some("1800-plus"),
-        ]
-        .map(|band| {
-            let (attempts, solved) = training
-                .progress
-                .bands
-                .iter()
-                .filter(|(key, _)| band.is_none_or(|band| key.as_str() == band))
-                .fold((0, 0), |(a, s), (_, value)| {
-                    (a + value.attempts, s + value.solved)
-                });
-            format!(
-                "{}: {solved} solved / {attempts} moves",
-                band.unwrap_or("Next puzzle (all bands)")
-            )
-        });
         Some(StudyState {
             lessons,
-            bands,
+            bands: band_labels(training),
+            tactics: training
+                .themes
+                .iter()
+                .enumerate()
+                .map(|(index, theme)| {
+                    let mark = if index == training.tactic {
+                        "[x]"
+                    } else {
+                        "[ ]"
+                    };
+                    format!("{mark} {}", theme.name)
+                })
+                .collect(),
+            note: training.choice_note(),
             panel: training.panel.clone(),
             emphasis: training.emphasis.clone(),
             controls: controls(training),
@@ -204,6 +198,28 @@ impl BoardDriver {
         self.training.as_mut().expect("training").annotations = annotations;
         Ok(())
     }
+}
+fn band_labels(training: &super::Training) -> [String; 4] {
+    [
+        None,
+        Some("under-1200"),
+        Some("1200-1799"),
+        Some("1800-plus"),
+    ]
+    .map(|band| {
+        let (attempts, solved) = training
+            .progress
+            .bands
+            .iter()
+            .filter(|(key, _)| band.is_none_or(|band| key.as_str() == band))
+            .fold((0, 0), |(a, s), (_, value)| {
+                (a + value.attempts, s + value.solved)
+            });
+        format!(
+            "{}: {solved} solved / {attempts} moves",
+            band.unwrap_or("Next puzzle (all bands)")
+        )
+    })
 }
 fn controls(training: &super::Training) -> [bool; 5] {
     match &training.session {
