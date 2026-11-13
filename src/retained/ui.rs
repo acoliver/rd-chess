@@ -45,6 +45,7 @@ pub(super) struct UiState {
     pub promotion: bool,
     pub claim: bool,
     pub undo: bool,
+    pub hint: Option<()>,
     pub continuation: Option<()>,
     pub settings: super::persistence::GameSettings,
     pub labels: [String; 3],
@@ -67,6 +68,7 @@ pub(super) struct GameUi {
     dialog: ObjectHandle,
     claim: ObjectHandle,
     undo: Option<ObjectHandle>,
+    hint: Option<ObjectHandle>,
     settings_summary: Option<ObjectHandle>,
     setup_summary: Option<ObjectHandle>,
     label_field: Option<ObjectHandle>,
@@ -101,6 +103,7 @@ impl GameUi {
             dialog,
             claim,
             undo: None,
+            hint: None,
             settings_summary: None,
             setup_summary: None,
             label_field: None,
@@ -135,6 +138,9 @@ impl GameUi {
                 .set_active(object, state.screen == screen)?;
         }
         self.native.world.set_active(self.claim, state.claim)?;
+        self.native
+            .world
+            .set_active(self.hint.expect("hint control"), state.hint.is_some())?;
         self.show_dialog(state.promotion)?;
         if let Some(object) = self.undo {
             self.native
@@ -223,6 +229,7 @@ impl GameUi {
     pub fn action(&self, action: UiAction) -> Option<MenuAction> {
         match action {
             UiAction::Activated { object } if object == self.claim => Some(MenuAction::ClaimDraw),
+            UiAction::Activated { object } if Some(object) == self.hint => Some(MenuAction::Hint),
             UiAction::Selected { list, index } => Some(self.bindings[&list][index]),
             action => self
                 .link_action(action)

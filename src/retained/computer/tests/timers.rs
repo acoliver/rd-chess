@@ -51,7 +51,7 @@ fn slow_reply(driver: &mut BoardDriver, host: &mut RetainedHost) -> Arc<AtomicBo
             while !worker_stop.load(Ordering::Relaxed) && !cancel.is_cancelled() {
                 std::thread::yield_now();
             }
-            Reply {
+            Reply::Move {
                 generation,
                 chess_move: Some(chess_move),
             }
@@ -162,7 +162,7 @@ fn wait_ready(queue: &WorkQueue<Reply>) {
     queue
         .submit(move |_| {
             started.send(()).unwrap();
-            Reply {
+            Reply::Move {
                 generation: u64::MAX,
                 chess_move: None,
             }
@@ -186,7 +186,7 @@ fn production_submission_schedules_a_cap_even_while_the_worker_is_busy() {
             while !worker_release.load(Ordering::Relaxed) && !cancel.is_cancelled() {
                 std::thread::yield_now();
             }
-            Reply {
+            Reply::Move {
                 generation: u64::MAX,
                 chess_move: None,
             }
