@@ -755,6 +755,208 @@
           }
         }
       ]
+    },
+    {
+      "id": "structure.pawns",
+      "terms": ["doubled pawn", "doubled pawns", "isolated pawn", "isolated pawns", "passed pawn", "passed pawns"],
+      "motifs": [],
+      "title": "Pawn structure: doubled, isolated and passed pawns",
+      "requires": ["openings.reasons"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "Pawns never move backwards, so every pawn move changes the structure for the rest of the game. Three patterns matter early. Doubled pawns stand on the same file, so the front pawn blocks the one behind it. An isolated pawn has no friendly pawn on either neighbouring file, so only pieces can defend it. A passed pawn has no enemy pawn in front of it or on a neighbouring file ahead of it, so only pieces can stop it.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": [],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "Black's knight has taken on f3. Two of your pawns can recapture. Choose the capture that leaves every one of your pawns with a neighbour on an adjacent file.",
+          "fen": "4k2r/pppp1ppp/8/8/8/5n2/PPP1P1PP/1K1R4 w k - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "e2f3",
+              "next": []
+            }
+          ],
+          "hints": ["Both the e-pawn and the g-pawn can take on f3.", "After g2xf3 nothing stands on the g-file next to your h-pawn.", "Play e2xf3."],
+          "feedback": {
+            "g2f3": "That captures, but your h-pawn is now isolated: no pawn on the g-file can ever defend it, so a piece must."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["f3", "h2"]
+          }
+        },
+        {
+          "kind": "explain",
+          "text": "A passed pawn grows stronger as it advances: each step brings it nearer to promotion and gives the enemy king less time to reach its path. Before pushing, count the moves the pawn needs and compare them with the moves the king needs to stand in front of it.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["c5"],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "Your c-pawn is passed and the black king is far away. Push it to c6 and c7, then promote it to a queen.",
+          "fen": "6k1/7p/8/2P5/8/8/8/6K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "c5c6",
+              "next": [
+                {
+                  "uci": "g8f7",
+                  "next": [
+                    {
+                      "uci": "c6c7",
+                      "next": [
+                        {
+                          "uci": "f7e7",
+                          "next": [
+                            {
+                              "uci": "c7c8q",
+                              "next": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "hints": ["No black pawn stands on the b-, c- or d-file.", "The pawn needs three moves; the king cannot reach c8 in time.", "Play c6, c7 and c8=Q."],
+          "feedback": {
+            "g1f2": "Your king can help later, but the pawn wins the race on its own. Push it now."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["c5", "c8"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "structure.plans",
+      "terms": ["open file", "open files", "outpost", "outposts"],
+      "motifs": [],
+      "title": "Open files, outposts and a plan",
+      "requires": ["structure.pawns"],
+      "steps": [
+        {
+          "kind": "explain",
+          "text": "A file with no pawns on it is an open file. A rook placed there can reach deep into the enemy position, because no pawn blocks its way. An outpost is a square that no enemy pawn can ever attack, because the enemy pawns on the neighbouring files are gone or have already moved past it. A knight on an outpost near the centre is hard to drive away.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": [],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "No pawn stands on the d- or e-file. Put either rook on one of those open files. This exercise practises finding open files, so all four rook moves to d1 or e1 are accepted.",
+          "fen": "r4rk1/ppp2ppp/8/8/8/8/PPP2PPP/R4RK1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "a1d1",
+              "next": []
+            },
+            {
+              "uci": "a1e1",
+              "next": []
+            },
+            {
+              "uci": "f1d1",
+              "next": []
+            },
+            {
+              "uci": "f1e1",
+              "next": []
+            }
+          ],
+          "hints": ["Look for files with no pawn of either colour.", "The d-file and the e-file are open.", "Move either rook to d1 or e1."],
+          "feedback": {
+            "g1h1": "That moves the king but brings no rook into play.",
+            "a2a4": "The rooks still have no open file. Use one of the open files."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["d1", "e1", "d8", "e8"]
+          }
+        },
+        {
+          "kind": "task",
+          "text": "Black has no c-pawn or e-pawn left, so no black pawn can ever attack d5, and your e-pawn defends that square. Put the knight on this outpost.",
+          "fen": "6k1/pp3ppp/3p4/8/4P3/2N5/PP3PPP/6K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "c3d5",
+              "next": []
+            }
+          ],
+          "hints": ["Which square in front of your e-pawn can no black pawn attack?", "Only a pawn on the c- or e-file could attack d5.", "Play Nc3-d5."],
+          "feedback": {
+            "c3b5": "On b5 the knight can be driven away by ...a6. On d5 no pawn can ever chase it.",
+            "c3a4": "A knight on the edge controls few squares. Head for the centre."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["d5"]
+          }
+        },
+        {
+          "kind": "explain",
+          "text": "When nothing is attacked and nothing must happen at once, make a plan. A simple one: find the piece doing the least and give it a better square. Another: pick a weakness in the enemy position, such as an isolated pawn, and bring pieces towards it.",
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": [],
+            "arrows": []
+          }
+        },
+        {
+          "kind": "task",
+          "text": "Nothing is under attack. Your rook already holds the open d-file, but the knight on a3 controls only a few squares near the edge. Improve it. Moves to c4, c2 and b5 all bring it nearer the centre and are accepted.",
+          "fen": "3r2k1/ppp2ppp/8/8/8/N1P5/PP3PPP/3R2K1 w - - 0 1",
+          "side": "ivory",
+          "goal": "line",
+          "solutions": [
+            {
+              "uci": "a3c4",
+              "next": []
+            },
+            {
+              "uci": "a3c2",
+              "next": []
+            },
+            {
+              "uci": "a3b5",
+              "next": []
+            }
+          ],
+          "hints": ["Count the squares each of your pieces controls.", "The knight on the rim does the least.", "Move it to c4, c2 or b5."],
+          "feedback": {
+            "a3b1": "From b1 the knight is no more active than it was on a3.",
+            "d1d8": "Trading rooks is possible, but this exercise asks you to improve your least active piece first."
+          },
+          "annotations": {
+            "square_colour": [0.0, 0.7, 0.8, 1.0],
+            "squares": ["a3"]
+          }
+        }
+      ]
     }
   ]
 }

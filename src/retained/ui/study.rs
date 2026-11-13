@@ -81,7 +81,12 @@ impl GameUi {
             .layout
             .scrolls
             .insert(viewport, UiScrollView::new(list));
-        let entries: Vec<_> = (0..12)
+        // One row per lesson of the bundled course, the one training opens (training.rs).
+        let count = crate::teaching::Course::bundled()
+            .expect("bundled course is validated")
+            .lessons()
+            .len();
+        let entries: Vec<_> = (0..count)
             .map(|index| ("", MenuAction::Lesson(index)))
             .collect();
         self.list_rows(list, &entries, [640., 44.])?;

@@ -237,15 +237,47 @@ fn next(driver: &mut BoardDriver) {
 }
 
 #[test]
-fn locked_lesson_cannot_open_by_pointer_and_list_has_twelve_rows() {
+fn locked_lesson_cannot_open_by_pointer_and_list_has_a_row_per_lesson() {
     let mut driver = fixture();
     lessons(&mut driver);
-    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 12);
+    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 14);
     click(&mut driver, [400., 235.]);
     assert_eq!(driver.screen(), super::super::Screen::Lessons);
     key(&mut driver, "home");
     key(&mut driver, "enter");
     assert_eq!(driver.screen(), super::super::Screen::Lesson);
+}
+/// The list has a row for every lesson, so the last one opens by keyboard once its prerequisite
+/// is done (rd-chess 68bb6faae7f0).
+#[test]
+fn the_last_lesson_opens_from_the_list_once_its_prerequisite_is_done() {
+    let mut driver = fixture();
+    let training = driver.training.as_mut().unwrap();
+    training
+        .progress
+        .completed_lessons
+        .insert("structure.pawns".into());
+    let index = training
+        .course
+        .lessons()
+        .iter()
+        .position(|lesson| lesson.id == "structure.plans")
+        .unwrap();
+    assert_eq!(index + 1, training.course.lessons().len());
+    lessons(&mut driver);
+    key(&mut driver, "home");
+    for _ in 0..index {
+        key(&mut driver, "arrowdown");
+    }
+    key(&mut driver, "enter");
+    assert_eq!(driver.screen(), super::super::Screen::Lesson);
+    let text = driver.panel_text();
+    assert!(
+        text.starts_with(
+            "Open files, outposts and a plan (1/5)\nA file with no pawns on it is an open file."
+        ),
+        "{text}"
+    );
 }
 #[test]
 fn lesson_wrong_feedback_hints_and_completion_use_board_clicks() {

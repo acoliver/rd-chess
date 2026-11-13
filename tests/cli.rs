@@ -200,6 +200,21 @@ fn teaching_cli_inspects_lessons_and_setup_positions_without_gpu() {
     let text = String::from_utf8_lossy(&result.stdout);
     assert!(text.contains("Pawns, knights and kings"));
     assert!(text.contains("e2e4"));
+    for (id, title, first_move) in [
+        (
+            "structure.pawns",
+            "Pawn structure: doubled, isolated and passed pawns",
+            "e2f3",
+        ),
+        ("structure.plans", "Open files, outposts and a plan", "c3d5"),
+    ] {
+        let result = cli().args(["--lesson", id]).output().unwrap();
+        assert!(result.status.success(), "{result:?}");
+        let text = String::from_utf8_lossy(&result.stdout);
+        assert!(text.contains(title), "{text}");
+        assert!(text.contains(first_move), "{text}");
+        assert!(text.contains("Course validated."), "{text}");
+    }
     let pack = chess3d::teaching::PuzzlePack::bundled().unwrap();
     let puzzle = &pack.puzzles()[0];
     let result = cli().args(["--puzzle", &puzzle.id]).output().unwrap();
