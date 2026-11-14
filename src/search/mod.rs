@@ -172,6 +172,16 @@ impl Search {
         )
     }
 
+    /// Neutral analysis with a cooperative host cancellation predicate.
+    pub fn analyze_cancellable(
+        &mut self,
+        state: &ChessState,
+        limits: Limits,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Analysis {
+        self.run(state, limits, cancelled, |_| {}, None)
+    }
+
     fn analyze_moves(
         &mut self,
         state: &ChessState,

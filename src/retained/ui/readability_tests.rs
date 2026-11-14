@@ -4,6 +4,8 @@ fn study_state(next: bool) -> StudyState {
     StudyState {
         lessons: Vec::new(),
         bands: std::array::from_fn(|_| String::new()),
+        tactics: Vec::new(),
+        note: String::new(),
         panel: String::new(),
         emphasis: Vec::new(),
         controls: [true, next, true, true, true],
@@ -19,6 +21,7 @@ fn study_panel_color(ui: &mut GameUi) -> [f32; 4] {
             promotion: false,
             claim: false,
             undo: false,
+            hint: None,
             continuation: None,
             settings: super::super::persistence::GameSettings::default(),
             labels: std::array::from_fn(|_| "Empty".into()),

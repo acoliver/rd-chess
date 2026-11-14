@@ -64,6 +64,8 @@ fn study_ui(size: [u32; 2], screen: Screen) -> GameUi {
     let study = StudyState {
         lessons: Vec::new(),
         bands: std::array::from_fn(|_| String::new()),
+        tactics: Vec::new(),
+        note: String::new(),
         panel: long_text(),
         emphasis: Vec::new(),
         controls: [false, true, false, true, true],

@@ -9,6 +9,8 @@ use worldrunner::{
 pub(in crate::retained) struct StudyState {
     pub lessons: Vec<(String, bool)>,
     pub bands: [String; 4],
+    pub tactics: Vec<String>,
+    pub note: String,
     pub panel: String,
     pub emphasis: Vec<String>,
     pub controls: [bool; 5],
@@ -17,6 +19,9 @@ pub(in crate::retained) struct StudyState {
 pub(super) struct StudyWidgets {
     lessons: Vec<ObjectHandle>,
     bands: Vec<ObjectHandle>,
+    tactic_list: ObjectHandle,
+    tactics: Vec<ObjectHandle>,
+    note: ObjectHandle,
     panel: ObjectHandle,
     viewport: ObjectHandle,
     text: ComponentHandle,
@@ -78,7 +83,7 @@ impl GameUi {
 
     pub(super) fn build_study(&mut self) -> Result<(), WorldError> {
         let lessons = self.lesson_browser()?;
-        let bands = self.puzzle_browser()?;
+        let (bands, tactic_list, note) = self.puzzle_browser()?;
         let panel = self.native.rect(self.native.root, [760., 180.], [0., 0.])?;
         self.native.bottom_rect(panel, [0., -24.], [0., 180.])?;
         self.native.background(panel, [760., 180.])?;
@@ -105,6 +110,9 @@ impl GameUi {
         self.study = Some(StudyWidgets {
             lessons,
             bands,
+            tactic_list,
+            tactics: Vec::new(),
+            note,
             panel,
             viewport,
             text,
@@ -148,17 +156,20 @@ impl GameUi {
         )?;
         Ok(rows)
     }
-    fn puzzle_browser(&mut self) -> Result<Vec<ObjectHandle>, WorldError> {
-        let panel = self.native.panel([680., 400.])?;
+    fn puzzle_browser(
+        &mut self,
+    ) -> Result<(Vec<ObjectHandle>, ObjectHandle, ObjectHandle), WorldError> {
+        let panel = self.native.panel([680., 560.])?;
         self.pages.push((Screen::Puzzles, panel));
         self.native.text(
             panel,
-            "Puzzles: choose a rating band",
+            "Puzzles: choose a tactic and a rating band",
             [640., 40.],
-            [0., 160.],
+            [0., 255.],
         )?;
-        let list = self.native.rect(panel, [640., 220.], [0., 0.])?;
-        self.native.stack(list, UiAxis::Vertical, 8);
+        let note = self.native.text(panel, "", [640., 28.], [0., 224.])?;
+        let list = self.native.rect(panel, [640., 140.], [0., 134.])?;
+        self.native.stack(list, UiAxis::Vertical, 4);
         let entries = [
             None,
             Some("under-1200"),
@@ -166,15 +177,48 @@ impl GameUi {
             Some("1800-plus"),
         ]
         .map(|band| ("", MenuAction::PuzzleBand(band)));
-        self.list_rows(list, &entries, [640., 44.])?;
+        self.list_rows(list, &entries, [640., 32.])?;
         let rows = self.rows[&list].clone();
+        self.native.text(panel, "Tactic", [640., 26.], [0., 48.])?;
+        let viewport = self.native.rect(panel, [640., 224.], [0., -78.])?;
+        let tactics = self.native.rect(viewport, [640., 0.], [0., 0.])?;
+        self.native.stack(tactics, UiAxis::Vertical, 4);
+        self.native
+            .router
+            .layout
+            .sizes
+            .insert(tactics, UiSize::Content);
+        self.native
+            .router
+            .layout
+            .scrolls
+            .insert(viewport, UiScrollView::new(tactics));
         self.native.text(
             panel,
             "Ratings describe puzzles, not your playing strength.\nEscape: title",
             [640., 52.],
-            [0., -150.],
+            [0., -235.],
         )?;
-        Ok(rows)
+        Ok((rows, tactics, note))
+    }
+    /// The tactic rows follow the theme list, which comes from the loaded pack.
+    fn rebuild_tactic_rows(&mut self, labels: &[String]) -> Result<(), WorldError> {
+        let widgets = self.study.as_mut().expect("study widgets");
+        let list = widgets.tactic_list;
+        for object in std::mem::take(&mut widgets.tactics) {
+            self.native.router.controls.remove(&object);
+            self.native.router.styles.remove(&object);
+            self.native.world.destroy_object(object)?;
+        }
+        let entries: Vec<_> = labels
+            .iter()
+            .enumerate()
+            .map(|(index, label)| (label.as_str(), MenuAction::PuzzleTactic(index)))
+            .collect();
+        self.list_rows(list, &entries, [640., 28.])?;
+        let rows = self.rows[&list].clone();
+        self.study.as_mut().expect("study widgets").tactics = rows;
+        Ok(())
     }
     pub(in crate::retained) fn synchronize_study(
         &mut self,
@@ -187,6 +231,7 @@ impl GameUi {
         if let Some(state) = &state {
             self.synchronize_why(state.why, screen)?;
             self.synchronize_study_paragraph(state, screen)?;
+            self.synchronize_tactics(state)?;
         }
         let widgets = self.study.as_ref().expect("study widgets");
         if let Some(state) = &state {
@@ -223,13 +268,29 @@ impl GameUi {
             let active = matches!(screen, Screen::Lesson | Screen::Puzzle);
             self.native.world.set_active(
                 widgets.panel,
-                active || (state.why && !state.panel.is_empty()),
+                active
+                    || (!state.panel.is_empty()
+                        && matches!(screen, Screen::Play | Screen::GameOver)),
             )?;
             self.native.world.set_active(widgets.commands, active)?;
         }
         self.study_state = Some((state, screen));
         self.dirty = true;
         Ok(())
+    }
+    /// The tactic rows, rebuilt when the pack's theme list changes length, and the line naming
+    /// what the tactic and band choice covers.
+    fn synchronize_tactics(&mut self, state: &StudyState) -> Result<(), WorldError> {
+        if self.study.as_ref().expect("study widgets").tactics.len() != state.tactics.len() {
+            self.rebuild_tactic_rows(&state.tactics)?;
+        }
+        let widgets = self.study.as_ref().expect("study widgets");
+        for (&object, label) in widgets.tactics.iter().zip(&state.tactics) {
+            self.native
+                .set_text(self.native.text_handle(object), label)?;
+        }
+        self.native
+            .set_text(self.native.text_handle(widgets.note), &state.note)
     }
     fn synchronize_study_paragraph(
         &mut self,

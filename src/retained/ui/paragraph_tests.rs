@@ -9,6 +9,7 @@ fn state(screen: Screen, review: ReviewUiState) -> UiState {
         promotion: false,
         claim: false,
         undo: false,
+        hint: None,
         continuation: None,
         settings: super::super::persistence::GameSettings::default(),
         labels: std::array::from_fn(|_| "Empty".into()),
@@ -96,6 +97,8 @@ fn lesson_step_uses_ordered_heading_and_plain_paragraph_runs_at_two_sizes() {
         let study = StudyState {
             lessons: Vec::new(),
             bands: std::array::from_fn(|_| String::new()),
+            tactics: Vec::new(),
+            note: String::new(),
             panel: format!("{heading}\n{text}"),
             emphasis: Vec::new(),
             controls: [false, true, false, false, true],

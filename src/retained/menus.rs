@@ -50,12 +50,14 @@ pub(super) enum MenuAction {
     Lesson(usize),
     LinkedLesson(usize),
     PuzzleBand(Option<&'static str>),
+    PuzzleTactic(usize),
     StudyNext,
     StudyBack,
     StudyHint,
     StudyRetry,
     StudyExit,
     Why,
+    Hint,
     Continue,
     Slots,
     Settings,
@@ -221,6 +223,9 @@ impl BoardDriver {
         Ok(())
     }
     pub(super) fn transition(&mut self, screen: Screen) -> Result<(), String> {
+        if !matches!(screen, Screen::Play | Screen::InGameMenu) {
+            self.hint_changed();
+        }
         if self.screen() == Screen::Review
             && screen != Screen::Review
             && !(screen == Screen::Lesson && self.review_lesson_active())
@@ -249,6 +254,7 @@ impl BoardDriver {
             promotion: self.promotion_pending(),
             claim: self.claim_available(),
             undo: self.undo_plies().is_ok(),
+            hint: self.hint_available().then_some(()),
             continuation: self.can_continue().then_some(()),
             settings: self.preferences,
             labels: self.slot_labels(),
@@ -291,6 +297,10 @@ impl BoardDriver {
             }
             MenuAction::Back | MenuAction::Title => self.show_title()?,
             MenuAction::Resume => self.transition(Screen::Play)?,
+            MenuAction::Hint => {
+                self.request_hint().map_err(|e| e.to_string())?;
+                self.transition(Screen::Play)?;
+            }
             MenuAction::Undo => {
                 self.undo()?;
                 self.transition(Screen::Play)?;
@@ -318,6 +328,7 @@ impl BoardDriver {
             | MenuAction::Puzzles
             | MenuAction::Lesson(_)
             | MenuAction::PuzzleBand(_)
+            | MenuAction::PuzzleTactic(_)
             | MenuAction::StudyNext
             | MenuAction::StudyBack
             | MenuAction::StudyHint

@@ -143,7 +143,7 @@ fn endgame_browser_rows_require_check_and_ladder() {
             driver.training.as_mut().unwrap().progress.completed_lessons =
                 completed.into_iter().map(String::from).collect();
             let state = driver.study_ui_state().unwrap();
-            assert_eq!(state.lessons.len(), 22);
+            assert_eq!(state.lessons.len(), 26);
             assert!(!state.lessons[index].1);
             assert_eq!(
                 state.lessons[index].0,
@@ -310,7 +310,7 @@ fn next(driver: &mut BoardDriver) {
 fn locked_lesson_cannot_open_by_pointer_and_list_has_twenty_two_rows() {
     let mut driver = fixture();
     lessons(&mut driver);
-    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 22);
+    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 26);
     click(&mut driver, [400., 235.]);
     assert_eq!(driver.screen(), super::super::Screen::Lessons);
     key(&mut driver, "home");
@@ -612,4 +612,20 @@ fn corrupt_progress_is_typed_preserved_and_does_not_break_saved_games() {
     next.play_uci("e7e5").unwrap();
     next.save_game(2).unwrap();
     assert_eq!(next.saved_payload(2).unwrap().moves, ["e2e4", "e7e5"]);
+}
+
+#[test]
+fn puzzle_browser_marks_the_chosen_tactic_and_counts_its_puzzles() {
+    let mut driver = fixture();
+    let state = driver.study_ui_state().unwrap();
+    assert_eq!(state.tactics.len(), 7);
+    assert_eq!(state.tactics[0], "[x] All");
+    assert_eq!(state.tactics[2], "[ ] Pin");
+    driver.transition(Screen::Puzzles).unwrap();
+    driver.training_action(MenuAction::PuzzleTactic(2)).unwrap();
+    driver.training_action(MenuAction::StudyExit).unwrap();
+    let state = driver.study_ui_state().unwrap();
+    assert_eq!(state.tactics[0], "[ ] All");
+    assert_eq!(state.tactics[2], "[x] Pin");
+    assert_eq!(state.note, "Showing Pin, all bands: 61 puzzles");
 }
