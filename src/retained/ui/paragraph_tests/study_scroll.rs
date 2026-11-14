@@ -195,6 +195,18 @@ fn click(ui: &mut GameUi, point: [f64; 2], size: [u32; 2]) -> Vec<MenuAction> {
     actions
 }
 
+/// The action the "fork" link opens: the bundled course's fork lesson, by id, so adding a
+/// lesson earlier in the course does not change the expectation.
+fn fork_lesson() -> MenuAction {
+    let course = crate::teaching::Course::bundled().unwrap();
+    let index = course
+        .lessons()
+        .iter()
+        .position(|lesson| lesson.id == "tactics.fork")
+        .unwrap();
+    MenuAction::LinkedLesson(index)
+}
+
 fn lower_link(ui: &GameUi) -> (ObjectHandle, UiLinkId) {
     let (object, run) = run_containing(ui, "Lesson heading");
     let id = run
@@ -467,7 +479,7 @@ fn lower_study_link_is_revealed_by_tab_and_activated_with_enter_or_space() {
                     .into_iter()
                     .filter_map(|action| ui.action(action))
                     .collect::<Vec<_>>(),
-                [MenuAction::LinkedLesson(7)]
+                [fork_lesson()]
             );
         }
     }
@@ -480,6 +492,6 @@ fn lower_study_link_pointer_hit_tracks_the_scrolled_glyphs() {
         lower_link(&ui);
         wheel(&mut ui, size, -10_000.);
         let point = link_point(&ui, size);
-        assert_eq!(click(&mut ui, point, size), [MenuAction::LinkedLesson(7)]);
+        assert_eq!(click(&mut ui, point, size), [fork_lesson()]);
     }
 }
