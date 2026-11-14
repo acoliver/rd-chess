@@ -190,8 +190,9 @@ class SmokeCase:
         return status
 
     def find_window(self, label):
-        self.window = self.wait(lambda: self.xdo("search", "--pid", self.process.pid, "--name",
-                                                "^Chess3D", check=False), label)
+        # An unmapped window cannot take focus, so wait for a mapped one before moving or focusing it.
+        self.window = self.wait(lambda: self.xdo("search", "--onlyvisible", "--pid", self.process.pid,
+                                                "--name", "^Chess3D", check=False), label)
         self.xdo("windowmove", self.window, 0, 0)
         self.xdo("windowfocus", self.window)
 
