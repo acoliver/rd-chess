@@ -112,6 +112,7 @@ fn invalid_settings_are_visible_and_retained_while_choices_apply_in_memory() {
         side: 2,
         markers: false,
         overhead: true,
+        sound: true,
     };
     assert!(driver.set_settings(settings).is_err());
     assert_eq!(driver.settings(), settings);

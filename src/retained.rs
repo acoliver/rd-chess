@@ -215,6 +215,9 @@ mod review_screen;
 mod save_labels;
 mod save_menus;
 mod saves;
+mod sound;
+#[cfg(test)]
+mod sound_tests;
 mod status;
 mod training;
 mod ui;
@@ -224,6 +227,7 @@ pub use driver::{BoardDriver, CaptureInbox, InputInbox, TransactionQueue};
 pub use host::{capture_frame, viewer_options};
 pub use menus::Screen;
 pub use pump::ProgressPump;
+pub use sound::SoundCue;
 pub use training::training_move_pixels;
 pub use ui::title_layout;
 #[cfg(test)]

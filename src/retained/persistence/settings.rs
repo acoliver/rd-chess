@@ -6,6 +6,7 @@ pub struct GameSettings {
     pub side: usize,
     pub markers: bool,
     pub overhead: bool,
+    pub sound: bool,
 }
 impl Default for GameSettings {
     fn default() -> Self {
@@ -14,6 +15,7 @@ impl Default for GameSettings {
             side: 0,
             markers: true,
             overhead: false,
+            sound: true,
         }
     }
 }
@@ -33,6 +35,7 @@ impl GameSettings {
                 SettingValue::Integer(i64::try_from(self.side).expect("three sides")),
             ),
             ("markers".into(), SettingValue::Bool(self.markers)),
+            ("sound".into(), SettingValue::Bool(self.sound)),
             (
                 "camera".into(),
                 SettingValue::String(if self.overhead { "overhead" } else { "hero" }.into()),
@@ -56,7 +59,14 @@ impl GameSettings {
         let Some(SettingValue::String(camera)) = values.get("camera") else {
             return Err(invalid());
         };
-        if values.len() != 5 || !["hero", "overhead"].contains(&camera.as_str()) {
+        let sound = match values.get("sound") {
+            None => true,
+            Some(SettingValue::Bool(sound)) => *sound,
+            Some(_) => return Err(invalid()),
+        };
+        if values.len() != 5 + usize::from(values.contains_key("sound"))
+            || !["hero", "overhead"].contains(&camera.as_str())
+        {
             return Err(invalid());
         }
         let settings = Self {
@@ -64,8 +74,53 @@ impl GameSettings {
             side: usize::try_from(*side).map_err(|_| invalid())?,
             markers: *markers,
             overhead: camera == "overhead",
+            sound,
         };
         settings.validate()?;
         Ok(settings)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sound_setting_round_trips_and_old_five_key_document_defaults_on() {
+        let settings = GameSettings {
+            sound: false,
+            ..GameSettings::default()
+        };
+        assert_eq!(GameSettings::decode(&settings.encode()).unwrap(), settings);
+
+        let old = Settings::from([
+            ("version".into(), SettingValue::Integer(1)),
+            ("level".into(), SettingValue::Integer(3)),
+            ("side".into(), SettingValue::Integer(2)),
+            ("markers".into(), SettingValue::Bool(false)),
+            ("camera".into(), SettingValue::String("overhead".into())),
+        ]);
+        assert_eq!(
+            GameSettings::decode(&old).unwrap(),
+            GameSettings {
+                level: 3,
+                side: 2,
+                markers: false,
+                overhead: true,
+                sound: true,
+            }
+        );
+    }
+
+    #[test]
+    fn window_acceptance_fixture_is_the_sound_off_document() {
+        let fixture: &[u8] = include_bytes!("../../../assets/settings/window-sound-off.rds");
+
+        let read = tempfile::tempdir().unwrap();
+        std::fs::write(read.path().join("settings.rds"), fixture).unwrap();
+        let settings = crate::retained::persistence::Storage::open(read.path().to_path_buf())
+            .settings()
+            .unwrap();
+        assert!(!settings.sound);
     }
 }

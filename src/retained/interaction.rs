@@ -92,6 +92,19 @@ impl BoardDriver {
             .collect()
     }
     pub fn status_text(&self) -> String {
+        let status = self.base_status_text();
+        self.sounds
+            .status(self.preferences.sound)
+            .map_or(status.clone(), |warning| {
+                if status.is_empty() {
+                    warning.to_owned()
+                } else {
+                    format!("{status}\n{warning}")
+                }
+            })
+    }
+
+    fn base_status_text(&self) -> String {
         if let Some(status) = self.review_status()
             && self.pgn.message.is_none()
         {
@@ -353,8 +366,27 @@ Storage error: {error}"
     }
 
     pub(super) fn play_move(&mut self, chess_move: LegalMove) -> Result<(), String> {
+        let game = self.board.as_ref().expect("playable board").game();
+        let capture = game.piece_at(chess_move.to()).is_some()
+            || game.en_passant_square() == Some(chess_move.to());
+        let castle = game
+            .piece_at(chess_move.from())
+            .is_some_and(|(_, kind)| kind == crate::PieceKind::King)
+            && (i16::from(chess_move.from().file) - i16::from(chess_move.to().file)).abs() == 2;
         let board = self.board.as_mut().expect("playable board");
         let edits = board.play(chess_move).map_err(|e| e.to_string())?;
+        let cue = match board.game().status() {
+            crate::rules::GameStatus::Checkmate { .. } | crate::rules::GameStatus::Draw(_) => {
+                super::sound::SoundCue::GameEnd
+            }
+            crate::rules::GameStatus::Ongoing { in_check: true, .. } => {
+                super::sound::SoundCue::Check
+            }
+            crate::rules::GameStatus::Ongoing { .. } if capture => super::sound::SoundCue::Capture,
+            crate::rules::GameStatus::Ongoing { .. } if castle => super::sound::SoundCue::Castle,
+            crate::rules::GameStatus::Ongoing { .. } => super::sound::SoundCue::Move,
+        };
+        self.sounds.queue(cue, self.preferences.sound);
         self.enqueue_move(edits)
     }
 

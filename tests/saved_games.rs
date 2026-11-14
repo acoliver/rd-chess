@@ -160,6 +160,7 @@ fn settings_persist_and_unwritable_storage_does_not_stop_play() {
         side: 1,
         markers: false,
         overhead: true,
+        sound: true,
     };
     first.set_settings(settings).unwrap();
     assert_eq!(driver(root.path()).settings(), settings);

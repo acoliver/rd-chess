@@ -13,6 +13,7 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import time
@@ -21,6 +22,8 @@ from PIL import Image, ImageChops, ImageGrab, ImageStat
 
 DISPLAY = os.environ["DISPLAY"]
 STALL_TIMEOUT_SECONDS = 180
+# Sound off: the window never opens an audio device, so a machine without one shows no warning.
+SETTINGS_SOUND_OFF = Path(__file__).resolve().parents[1] / "assets/settings/window-sound-off.rds"
 CAPTURE_TIMEOUT_SECONDS = 1200
 CASES = {
     "hero": {"view": "hero", "interaction": "camera"},
@@ -126,6 +129,8 @@ def run_case(args, environment, name, view, load=None, interaction=None):
     outcome = "failed"
     try:
         with tempfile.TemporaryDirectory(prefix="chess3d-window-data-") as data_dir:
+            # The headless reference never reads settings, so this only changes the window.
+            shutil.copyfile(SETTINGS_SOUND_OFF, Path(data_dir) / "settings.rds")
             settings = {"view": view, "load": load, "interaction": interaction}
             result = run_isolated_case(args, environment, settings, data_dir, progress)
         result["elapsed_seconds"] = round(progress.elapsed(), 3)
@@ -185,8 +190,9 @@ class SmokeCase:
         return status
 
     def find_window(self, label):
-        self.window = self.wait(lambda: self.xdo("search", "--pid", self.process.pid, "--name",
-                                                "^Chess3D", check=False), label)
+        # An unmapped window cannot take focus, so wait for a mapped one before moving or focusing it.
+        self.window = self.wait(lambda: self.xdo("search", "--onlyvisible", "--pid", self.process.pid,
+                                                "--name", "^Chess3D", check=False), label)
         self.xdo("windowmove", self.window, 0, 0)
         self.xdo("windowfocus", self.window)
 

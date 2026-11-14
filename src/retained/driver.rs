@@ -45,6 +45,7 @@ pub struct BoardDriver {
     pub(super) generation: u64,
     presented: Option<u64>,
     pub(super) presenting: bool,
+    pub(super) sounds: super::sound::Sounds,
     pub(super) unfocused: bool,
     pub(super) exit: bool,
 }
@@ -142,6 +143,15 @@ impl BoardDriver {
     }
     pub fn captures(&self) -> CaptureInbox {
         self.captures.clone()
+    }
+    /// Sound cues with voices that have started and have not finished yet.
+    pub fn playing_sounds(
+        &self,
+    ) -> Vec<(
+        worldrunner::scene::viewer::VoiceHandle,
+        super::sound::SoundCue,
+    )> {
+        self.sounds.playing().to_vec()
     }
     /// Test inputs pass through the same handler as native retained events.
     pub fn inputs(&self) -> InputInbox {
@@ -254,6 +264,7 @@ impl RetainedDriver for BoardDriver {
         if self.camera.is_none() {
             self.configure(host.options())?;
         }
+        self.sounds.update(host.audio(), self.preferences.sound)?;
         self.viewport = host.size();
         self.view = host.view().map_err(|e| e.to_string())?;
         self.generation = host.accepted_generation();
@@ -296,7 +307,8 @@ impl RetainedDriver for BoardDriver {
     ) -> Result<(), String> {
         match event {
             RetainedEvent::Accessibility(request) => self.accessibility_input(*request)?,
-            RetainedEvent::AudioFinished { .. } | RetainedEvent::AudioStatusChanged { .. } => {}
+            RetainedEvent::AudioFinished { voice } => self.sounds.audio_finished(voice),
+            RetainedEvent::AudioStatusChanged { status } => self.sounds.status_changed(*status),
             RetainedEvent::WorkReady => {
                 self.drain_computer()?;
                 self.drain_review();

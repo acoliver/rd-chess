@@ -19,13 +19,15 @@ impl BoardDriver {
             MenuAction::Side(_)
             | MenuAction::Level(_)
             | MenuAction::Markers(_)
-            | MenuAction::Overhead(_) => {
+            | MenuAction::Overhead(_)
+            | MenuAction::Sound(_) => {
                 let mut settings = self.preferences;
                 match action {
                     MenuAction::Side(side) => settings.side = side,
                     MenuAction::Level(level) => settings.level = level,
                     MenuAction::Markers(markers) => settings.markers = markers,
                     MenuAction::Overhead(overhead) => settings.overhead = overhead,
+                    MenuAction::Sound(sound) => settings.sound = sound,
                     _ => unreachable!(),
                 }
                 let _ = self.set_settings(settings);

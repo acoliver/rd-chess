@@ -79,7 +79,7 @@ impl GameUi {
         self.pages.push((Screen::Settings, panel));
         self.native
             .text(panel, "Settings", [580., 36.], [0., 245.])?;
-        self.settings_summary = Some(self.native.text(panel, "", [600., 60.], [0., 185.])?);
+        self.settings_summary = Some(self.native.text(panel, "", [600., 84.], [0., 185.])?);
         self.native
             .text(panel, "Default computer level", [580., 28.], [0., 125.])?;
         let labels: Vec<_> = (1..=8).map(|level| level.to_string()).collect();
@@ -120,7 +120,16 @@ impl GameUi {
                 ("Overhead", MenuAction::Overhead(true)),
             ],
         )?;
-        self.choice_row(panel, -230., &[("Back", MenuAction::Back)])
+        self.native.text(panel, "Sound", [580., 28.], [0., -190.])?;
+        self.choice_row(
+            panel,
+            -218.,
+            &[
+                ("On", MenuAction::Sound(true)),
+                ("Off", MenuAction::Sound(false)),
+            ],
+        )?;
+        self.choice_row(panel, -258., &[("Back", MenuAction::Back)])
     }
     pub(super) fn sync_storage_controls(&mut self, state: &UiState) -> Result<(), WorldError> {
         let rows: Vec<_> = self
@@ -158,7 +167,7 @@ impl GameUi {
             self.replace_text(
                 object,
                 &format!(
-                    "Level {} / {}\nMarkers {} / {} camera",
+                    "Level {} / {}\nMarkers {} / {} camera\nSound {}",
                     settings.level,
                     ["White", "Black", "Random"][settings.side],
                     if settings.markers { "on" } else { "off" },
@@ -166,7 +175,8 @@ impl GameUi {
                         "overhead"
                     } else {
                         "hero"
-                    }
+                    },
+                    if settings.sound { "on" } else { "off" }
                 ),
             )?;
         }
