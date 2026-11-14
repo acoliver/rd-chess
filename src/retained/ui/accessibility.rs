@@ -8,6 +8,7 @@ pub(super) fn list_label(entries: &[(&str, super::MenuAction)]) -> &'static str 
         Some(MenuAction::Sound(_)) => "Move sounds",
         Some(MenuAction::Lesson(_)) => "Lessons",
         Some(MenuAction::PuzzleBand(_)) => "Puzzle difficulty",
+        Some(MenuAction::PuzzleTactic(_)) => "Puzzle tactic",
         Some(
             MenuAction::Save(_)
             | MenuAction::Load(_)

@@ -143,7 +143,7 @@ fn endgame_browser_rows_require_check_and_ladder() {
             driver.training.as_mut().unwrap().progress.completed_lessons =
                 completed.into_iter().map(String::from).collect();
             let state = driver.study_ui_state().unwrap();
-            assert_eq!(state.lessons.len(), 16);
+            assert_eq!(state.lessons.len(), 22);
             assert!(!state.lessons[index].1);
             assert_eq!(
                 state.lessons[index].0,
@@ -307,15 +307,47 @@ fn next(driver: &mut BoardDriver) {
 }
 
 #[test]
-fn locked_lesson_cannot_open_by_pointer_and_list_has_sixteen_rows() {
+fn locked_lesson_cannot_open_by_pointer_and_list_has_twenty_two_rows() {
     let mut driver = fixture();
     lessons(&mut driver);
-    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 16);
+    assert_eq!(driver.training.as_ref().unwrap().course.lessons().len(), 22);
     click(&mut driver, [400., 235.]);
     assert_eq!(driver.screen(), super::super::Screen::Lessons);
     key(&mut driver, "home");
     key(&mut driver, "enter");
     assert_eq!(driver.screen(), super::super::Screen::Lesson);
+}
+/// The list has a row for every lesson, so the last one opens by keyboard once its prerequisite
+/// is done (rd-chess 68bb6faae7f0).
+#[test]
+fn the_last_lesson_opens_from_the_list_once_its_prerequisite_is_done() {
+    let mut driver = fixture();
+    let training = driver.training.as_mut().unwrap();
+    training
+        .progress
+        .completed_lessons
+        .insert("structure.pawns".into());
+    let index = training
+        .course
+        .lessons()
+        .iter()
+        .position(|lesson| lesson.id == "structure.plans")
+        .unwrap();
+    assert_eq!(index + 1, training.course.lessons().len());
+    lessons(&mut driver);
+    key(&mut driver, "home");
+    for _ in 0..index {
+        key(&mut driver, "arrowdown");
+    }
+    key(&mut driver, "enter");
+    assert_eq!(driver.screen(), super::super::Screen::Lesson);
+    let text = driver.panel_text();
+    assert!(
+        text.starts_with(
+            "Open files, outposts and a plan (1/5)\nA file with no pawns on it is an open file."
+        ),
+        "{text}"
+    );
 }
 #[test]
 fn lesson_wrong_feedback_hints_and_completion_use_board_clicks() {
@@ -580,4 +612,20 @@ fn corrupt_progress_is_typed_preserved_and_does_not_break_saved_games() {
     next.play_uci("e7e5").unwrap();
     next.save_game(2).unwrap();
     assert_eq!(next.saved_payload(2).unwrap().moves, ["e2e4", "e7e5"]);
+}
+
+#[test]
+fn puzzle_browser_marks_the_chosen_tactic_and_counts_its_puzzles() {
+    let mut driver = fixture();
+    let state = driver.study_ui_state().unwrap();
+    assert_eq!(state.tactics.len(), 7);
+    assert_eq!(state.tactics[0], "[x] All");
+    assert_eq!(state.tactics[2], "[ ] Pin");
+    driver.transition(Screen::Puzzles).unwrap();
+    driver.training_action(MenuAction::PuzzleTactic(2)).unwrap();
+    driver.training_action(MenuAction::StudyExit).unwrap();
+    let state = driver.study_ui_state().unwrap();
+    assert_eq!(state.tactics[0], "[ ] All");
+    assert_eq!(state.tactics[2], "[x] Pin");
+    assert_eq!(state.note, "Showing Pin, all bands: 61 puzzles");
 }

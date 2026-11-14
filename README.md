@@ -640,10 +640,11 @@ budgets and special moves. `tests/cli.rs` checks the CLI with graphics disabled.
 
 ## Offline course and puzzles
 
-`teaching::course` embeds a versioned first course with 16 original lessons and 28 board
+`teaching::course` embeds a versioned first course with 22 original lessons and 41 board
 tasks, plus 300 CC0 Lichess puzzles. Both work without a viewer or network access.
 The course covers piece movement, check, basic mates, hanging pieces and counting,
-forks, pins, skewers, opening principles, mixed practice and elementary endgames.
+forks, pins, skewers, opening principles and plans, mixed practice, elementary
+endgames, pawn structure, open files, outposts and choosing a plan.
 The endgames teach king-and-pawn support, opposition, the square rule, piece trades
 and queen technique without stalemate. They unlock after `rules.check` and
 `mates.ladder`. The course validates all prerequisites, positions and solution
@@ -661,7 +662,13 @@ then the solver's line. These inspection modes cannot combine with other options
 launch a window. The runners handle wrong-answer feedback, retries, progressive
 hints, scripted replies and alternative mates through the existing rules core.
 The window's Lessons and Puzzles title choices open native browsers and playable
-board tasks, with hints, retries, scripted replies and completion marks. The
+board tasks, with hints, retries, scripted replies and completion marks.
+The Puzzles browser has a rating band list and a tactic list (All, Fork, Pin,
+Skewer, Hanging piece, Mate in 1 and Mate in 2). The tactic list is built from
+the themes in the puzzle pack. Choosing either one starts a puzzle, and Next
+then picks only puzzles that match both the tactic and the band. A combination
+with no puzzles shows a message and starts nothing. Progress still records
+rating-band totals only. The
 game menu's Why? opens learner sentences after a computer reply. Lesson and
 puzzle progress loads at startup and persists when changed through a separate,
 versioned `training-progress` record in the saved-game `ApplicationStore`.

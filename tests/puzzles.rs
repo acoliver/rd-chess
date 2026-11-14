@@ -136,3 +136,40 @@ fn restored_puzzle_progress_retains_bands_and_wrong_moves_do_not_advance() {
     assert_eq!(restored.board().to_fen(), before);
     assert_eq!(restored.status(), &TaskStatus::AwaitingMove);
 }
+
+#[test]
+fn bundled_pack_offers_all_and_the_six_target_tactics() {
+    let themes = chess3d::teaching::puzzle_themes(&PuzzlePack::bundled().unwrap());
+    let offered: Vec<_> = themes
+        .iter()
+        .map(|theme| (theme.tag.as_deref(), theme.name.as_str()))
+        .collect();
+    assert_eq!(
+        offered,
+        [
+            (None, "All"),
+            (Some("fork"), "Fork"),
+            (Some("pin"), "Pin"),
+            (Some("skewer"), "Skewer"),
+            (Some("hangingPiece"), "Hanging piece"),
+            (Some("mateIn1"), "Mate in 1"),
+            (Some("mateIn2"), "Mate in 2"),
+        ]
+    );
+}
+
+#[test]
+fn themes_follow_the_pack_and_unknown_tags_display_as_themselves() {
+    // The sample pack's one puzzle is mateIn2, so no other tactic is offered.
+    let offered: Vec<_> = chess3d::teaching::puzzle_themes(&known())
+        .into_iter()
+        .map(|theme| theme.name)
+        .collect();
+    assert_eq!(offered, ["All", "Mate in 2"]);
+    assert_eq!(chess3d::teaching::theme_name("mateIn2"), "Mate in 2");
+    assert_eq!(chess3d::teaching::theme_name("zugzwang"), "zugzwang");
+    let pack = known();
+    let puzzle = &pack.puzzles()[0];
+    assert!(puzzle.has_theme("mate") && puzzle.has_theme("mateIn2"));
+    assert!(!puzzle.has_theme("mateIn") && !puzzle.has_theme("mateIn1"));
+}
