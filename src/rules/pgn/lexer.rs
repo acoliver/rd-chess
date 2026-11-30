@@ -23,17 +23,21 @@ impl<'a> Token<'a> {
 
 pub(super) struct Lexer<'a> {
     rest: &'a str,
+    line_start: bool,
 }
 
 type LexResult<'a> = Result<Option<Token<'a>>, (&'a str, PgnErrorKind)>;
 
 impl<'a> Lexer<'a> {
     pub fn new(text: &'a str) -> Self {
-        Self { rest: text }
+        Self {
+            rest: text.strip_prefix('\u{feff}').unwrap_or(text),
+            line_start: true,
+        }
     }
 
     pub fn next(&mut self) -> LexResult<'a> {
-        self.rest = self.rest.trim_start();
+        self.skip_space_and_escapes();
         let Some(first) = self.rest.chars().next() else {
             return Ok(None);
         };
@@ -65,7 +69,22 @@ impl<'a> Lexer<'a> {
     fn take(&mut self, length: usize) -> &'a str {
         let (text, rest) = self.rest.split_at(length);
         self.rest = rest;
+        self.line_start = text.ends_with('\n');
         text
+    }
+
+    fn skip_space_and_escapes(&mut self) {
+        loop {
+            if self.line_start && self.rest.starts_with('%') {
+                let length = self.rest.find('\n').map_or(self.rest.len(), |end| end + 1);
+                self.take(length);
+                continue;
+            }
+            let Some(space) = self.rest.chars().next().filter(|c| c.is_whitespace()) else {
+                return;
+            };
+            self.take(space.len_utf8());
+        }
     }
 
     fn tag(&mut self) -> LexResult<'a> {

@@ -1,4 +1,65 @@
 #[test]
+fn pgn_escape_lines_are_skipped_at_token_boundaries() {
+    let text = concat!(
+        "\u{feff}% initial escape\r\n",
+        "[Event \"First\"]\n% between headers\n[Result \"*\"]\n",
+        "1.e4\n% between moves\r\ne5 (\n%during variation\n1...c5 2.Nf3)\n",
+        "2.Nf3 *\n% between games\n[Event \"Second\"]\n1.d4 *\n% eof"
+    );
+    let games = parse(text).unwrap();
+    assert_eq!(games.len(), 2);
+    assert_eq!(games[0].moves(), played("e2e4 e7e5 g1f3").moves());
+    assert_eq!(games[1].moves(), played("d2d4").moves());
+}
+
+#[test]
+fn pgn_escape_lines_do_not_consume_an_open_brace_comment() {
+    let text = "1.e4 {opening\n% remains comment } e5 *";
+    let game = parse(text).unwrap().remove(0);
+    assert_eq!(game.moves(), played("e2e4 e7e5").moves());
+    assert_eq!(game.comment(1), Some("opening % remains comment"));
+
+    let mut exported = played("e2e4");
+    exported
+        .set_comment(1, &format!("{}xxxxxxx %", "word ".repeat(13)))
+        .unwrap();
+    let text = exported.export().unwrap();
+    assert!(text.lines().any(|line| line.starts_with('%')));
+    assert_eq!(parse(&text).unwrap()[0].state(), exported.state());
+}
+
+#[test]
+fn pgn_strips_only_one_bom_at_absolute_start_after_raw_size_check() {
+    let text = format!("\u{feff}*{}", " ".repeat(MAX_INPUT_BYTES - 4));
+    assert_eq!(text.len(), MAX_INPUT_BYTES);
+    assert!(parse(&text).is_ok());
+
+    for text in [" \u{feff}1.e4 *", "\u{feff}\u{feff}1.e4 *"] {
+        let error = parse(text).unwrap_err();
+        assert_eq!(error.token, "\u{feff}1.e4");
+        assert_eq!(error.kind, PgnErrorKind::Move(MoveError::Notation));
+    }
+}
+
+#[test]
+fn pgn_escape_lines_preserve_indented_and_inline_percent_tokens() {
+    failure(
+        "  % not an escape\n*",
+        PgnErrorKind::Move(MoveError::Notation),
+        1,
+        1,
+        "%",
+    );
+    failure(
+        "1.e4 % inline\n*",
+        PgnErrorKind::Move(MoveError::Notation),
+        1,
+        2,
+        "%",
+    );
+}
+
+#[test]
 fn pgn_numeric_and_symbolic_annotations_are_validated() {
     let game = parse("1.e4 ! $255 e5?! 2.Nf3 $0 Nc6 *").unwrap().remove(0);
     assert_eq!(game.moves().len(), 4);

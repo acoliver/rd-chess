@@ -1,3 +1,33 @@
+#[test]
+fn pgn_check_handles_escape_lines_and_preserves_raw_input_failures() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("games.pgn");
+    std::fs::write(
+        &path,
+        "\u{feff}% initial\r\n[Event \"one\"]\n[Result \"*\"]\n1.e4\n% move\ne5 *\n% eof",
+    )
+    .unwrap();
+    let output = cli().arg("--pgn-check").arg(&path).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stdout).unwrap().lines().count(), 1);
+
+    std::fs::write(&path, b"% ignored but still UTF-8: \xff\n1.e4 *").unwrap();
+    let output = cli().arg("--pgn-check").arg(&path).output().unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+
+    std::fs::write(&path, format!("*{}", " ".repeat(4 * 1024 * 1024 - 1))).unwrap();
+    let output = cli().arg("--pgn-check").arg(&path).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stdout).unwrap().lines().count(), 1);
+
+    std::fs::write(&path, format!("*{}", " ".repeat(4 * 1024 * 1024))).unwrap();
+    let output = cli().arg("--pgn-check").arg(&path).output().unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("<input>"));
+}
+
 use super::{assert_failure, cli};
 
 #[test]
