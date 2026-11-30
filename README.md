@@ -641,7 +641,7 @@ budgets and special moves. `tests/cli.rs` checks the CLI with graphics disabled.
 ## Offline course and puzzles
 
 `teaching::course` embeds a versioned first course with 26 original lessons and 46 board
-tasks, plus 300 CC0 Lichess puzzles. Both work without a viewer or network access.
+tasks, plus 500 CC0 Lichess puzzles. Both work without a viewer or network access.
 The course covers piece movement, check, basic mates, hanging pieces and counting,
 forks, pins, skewers, discovered attacks, double check, removing the defender,
 opening principles and plans, mixed practice, elementary endgames, pawn structure,
@@ -665,12 +665,12 @@ hints, scripted replies and alternative mates through the existing rules core.
 The window's Lessons and Puzzles title choices open native browsers and playable
 board tasks, with hints, retries, scripted replies and completion marks.
 The Puzzles browser has a rating band list and a tactic list (All, Fork, Pin,
-Skewer, Hanging piece, Mate in 1 and Mate in 2). The tactic list is built from
-the themes in the puzzle pack. Choosing either one starts a puzzle, and Next
-then picks only puzzles that match both the tactic and the band. A combination
-with no puzzles shows a message and starts nothing. Progress still records
-rating-band totals only. The
-game menu's Why? opens learner sentences after a computer reply. Lesson and
+Skewer, Hanging piece, Mate in 1, Mate in 2, Discovered attack, Back rank mate,
+Deflection and Advanced pawn). The tactic list is built from the themes in the
+puzzle pack. Choosing a band or tactic starts a puzzle, and Next picks only
+puzzles that match both. A combination with no puzzles shows a message and
+starts nothing. Progress still records rating-band totals only. The game menu's
+Why? opens learner sentences after a computer reply. Lesson and
 puzzle progress loads at startup and persists when changed through a separate,
 versioned `training-progress` record in the saved-game `ApplicationStore`.
 Corrupt progress produces a typed error without disabling game saves or Continue.
@@ -714,10 +714,10 @@ entries and enabled controls require 4.5:1, disabled controls require 3:1.
 
 See [the course format and runner contract](assets/lessons/README.md) and
 [the puzzle notice, CC0 licence statement and subset reproduction](assets/puzzles/README.md).
-The puzzle subset is 54,576 bytes, with 50 selections per target theme and
-three rating bands. Lichess's CSV FEN is before the first move; tests explicitly
-apply that opponent setup move before the learner starts. Original course prose
-and game source retain the repository licence; CC0 applies to the puzzle data.
+The puzzle subset is 93,563 bytes, with 50 puzzles assigned to each of ten
+themes across three rating bands. Lichess's CSV FEN is before the first move;
+tests apply that opponent setup move before the learner starts. Original course
+prose and game source retain the repository licence; CC0 applies to the puzzle data.
 
 ## Own-game review core (P10)
 

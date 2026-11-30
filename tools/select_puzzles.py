@@ -10,9 +10,12 @@ import subprocess
 import sys
 import threading
 import urllib.request
+from itertools import chain
 
 SOURCE = "https://database.lichess.org/lichess_db_puzzle.csv.zst"
-THEMES = ("fork", "pin", "skewer", "mateIn1", "mateIn2", "hangingPiece")
+LEGACY_THEMES = ("fork", "pin", "skewer", "mateIn1", "mateIn2", "hangingPiece")
+ADDED_THEMES = ("discoveredAttack", "backRankMate", "deflection", "advancedPawn")
+THEMES = LEGACY_THEMES + ADDED_THEMES
 FIELDS = ("PuzzleId", "FEN", "Moves", "Rating", "Themes")
 
 
@@ -21,28 +24,54 @@ def rating_band(rating):
     return 0 if int(rating) < 1200 else 1 if int(rating) < 1800 else 2
 
 
-def select(rows, themes=THEMES, quotas=(17, 17, 16)):
-    """First-fit in source order; assign each unique ID to one quota only."""
-    remaining = {(theme, band): quota for theme in themes
-                 for band, quota in enumerate(quotas)}
-    selected, seen = [], set()
+def _candidate_rows(rows, seen, added, candidates):
+    for row in rows:
+        if row["PuzzleId"] not in seen:
+            if any(theme in row["Themes"].split() for theme in added):
+                candidates.append(row)
+            yield row
+
+
+def _fill_first_fit(rows, themes, remaining, selected, seen):
     for row in rows:
         if row["PuzzleId"] in seen:
             continue
         band = rating_band(row["Rating"])
         tags = row["Themes"].split()
-        theme = next((t for t in themes if t in tags and remaining[t, band]), None)
-        if theme is None:
-            continue
-        puzzle = {field: row[field] for field in FIELDS}
-        puzzle["Rating"] = int(puzzle["Rating"])
-        selected.append(puzzle)
-        seen.add(puzzle["PuzzleId"])
-        remaining[theme, band] -= 1
+        theme = next((theme for theme in themes
+                      if theme in tags and remaining[theme, band]), None)
+        if theme is not None:
+            puzzle = {field: row[field] for field in FIELDS}
+            puzzle["Rating"] = int(puzzle["Rating"])
+            selected.append(puzzle)
+            seen.add(puzzle["PuzzleId"])
+            remaining[theme, band] -= 1
         if not any(remaining.values()):
-            return selected
+            break
+
+
+def _require_filled(remaining):
     missing = {f"{theme}/{band}": n for (theme, band), n in remaining.items() if n}
-    raise ValueError(f"unfilled quotas: {missing}")
+    if missing:
+        raise ValueError(f"unfilled quotas: {missing}")
+
+
+def select(rows, themes=THEMES, quotas=(17, 17, 16)):
+    """Preserve the original first-fit subset, then fill appended theme quotas."""
+    legacy, added = (LEGACY_THEMES, ADDED_THEMES) if themes == THEMES else (themes, ())
+    remaining = {(theme, band): quota for theme in legacy
+                 for band, quota in enumerate(quotas)}
+    added_remaining = {(theme, band): quota for theme in added
+                       for band, quota in enumerate(quotas)}
+    selected, seen, candidates = [], set(), []
+    source = iter(rows)
+    legacy_rows = _candidate_rows(source, seen, added, candidates)
+    _fill_first_fit(legacy_rows, legacy, remaining, selected, seen)
+    _require_filled(remaining)
+    if any(added_remaining.values()):
+        _fill_first_fit(chain(candidates, source), added, added_remaining, selected, seen)
+        _require_filled(added_remaining)
+    return selected
 
 
 @contextlib.contextmanager

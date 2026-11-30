@@ -1,8 +1,8 @@
 # Bundled Lichess puzzle subset
 
-`first-pack.json` contains 300 puzzles selected from the Lichess puzzle database
-on 2026-11-04. The source export reported an update date of 2026-11-03.
-The installed game embeds the subset and requires no network access.
+`first-pack.json` contains 500 puzzles selected from the cached Lichess puzzle
+database export. The installed game embeds the subset and requires no network
+access.
 
 Source: <https://database.lichess.org/lichess_db_puzzle.csv.zst>
 Database and licence statement: <https://database.lichess.org/#puzzles>
@@ -25,14 +25,18 @@ existing repository licence. The CC0 notice does not change that licence.
 
 ## Subset and reproduction
 
-The committed file is 54,576 bytes. Ratings span 473 through 2672. Selection
-assigns 50 distinct puzzles to each of `fork`, `pin`, `skewer`, `mateIn1`,
-`mateIn2` and `hangingPiece`. Each theme has quotas of 17 below 1200, 17 from
-1200 through 1799, and 16 at 1800 or above. This gives band totals of 102, 102
-and 96. A row can have several themes but fills only the first available quota
-in that theme order. The file retains all original theme tags, so theme
-occurrence totals exceed the assignment quotas. There are 126 mate-tagged rows.
-These are source puzzle ratings, not measurements of the learner's game strength.
+The committed file is 93,563 bytes and contains 500 unique puzzles. Ratings
+span 399 through 2869. Selection assigns 50 puzzles to each of `fork`, `pin`,
+`skewer`, `mateIn1`, `mateIn2`, `hangingPiece`, `discoveredAttack`,
+`backRankMate`, `deflection` and `advancedPawn`. Each theme has quotas of 17
+below 1200, 17 from 1200 through 1799, and 16 at 1800 or above. Across all ten
+themes this gives band totals of 170, 170 and 160. The first 300 selections
+retain the original pack's IDs and order. Added themes are selected after that
+legacy subset, with no duplicate IDs. A row can have several themes but fills
+only the first available quota in its assignment order. The file retains all
+original theme tags, so theme occurrence totals exceed the assignment quotas.
+There are 192 rows tagged `mate`. These are source puzzle ratings, not
+measurements of the learner's game strength.
 
 From the repository root:
 

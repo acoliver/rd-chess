@@ -4,13 +4,17 @@ use super::{Puzzle, PuzzlePack};
 /// Theme tags worth choosing by name, in display order. A tag appears in the
 /// browser only when the pack holds a puzzle for it, so extending this table is
 /// the only change a new theme needs.
-const TACTICS: [(&str, &str); 6] = [
+const TACTICS: [(&str, &str); 10] = [
     ("fork", "Fork"),
     ("pin", "Pin"),
     ("skewer", "Skewer"),
     ("hangingPiece", "Hanging piece"),
     ("mateIn1", "Mate in 1"),
     ("mateIn2", "Mate in 2"),
+    ("discoveredAttack", "Discovered attack"),
+    ("backRankMate", "Back rank mate"),
+    ("deflection", "Deflection"),
+    ("advancedPawn", "Advanced pawn"),
 ];
 
 /// One entry in the tactic choice. `tag` is `None` for the entry that matches every puzzle.

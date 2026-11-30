@@ -33,13 +33,23 @@ fn known_csv_row_applies_opponents_setup_before_solver() {
 #[test]
 fn every_committed_puzzle_is_legal_and_mates_finish_in_mate() {
     let pack = PuzzlePack::bundled().unwrap();
-    assert_eq!(pack.puzzles().len(), 300);
+    assert_eq!(pack.puzzles().len(), 500);
+    let mut bands = [0; 3];
     for puzzle in pack.puzzles() {
+        bands[match puzzle.rating {
+            0..1200 => 0,
+            1200..1800 => 1,
+            _ => 2,
+        }] += 1;
         let mut state = ChessState::from_fen(&puzzle.fen).unwrap();
         for uci in puzzle.moves.split_whitespace() {
             state.play(state.parse_uci(uci).unwrap()).unwrap();
         }
-        if puzzle.themes.split_whitespace().any(|t| t == "mate") {
+        if puzzle
+            .themes
+            .split_whitespace()
+            .any(|theme| matches!(theme, "mate" | "backRankMate") || theme.starts_with("mateIn"))
+        {
             assert!(
                 matches!(state.status(), GameStatus::Checkmate { .. }),
                 "{}",
@@ -52,6 +62,7 @@ fn every_committed_puzzle_is_legal_and_mates_finish_in_mate() {
         }
         assert_eq!(runner.status(), &TaskStatus::Completed, "{}", puzzle.id);
     }
+    assert_eq!(bands, [170, 170, 160]);
 }
 
 #[test]
@@ -138,7 +149,7 @@ fn restored_puzzle_progress_retains_bands_and_wrong_moves_do_not_advance() {
 }
 
 #[test]
-fn bundled_pack_offers_all_and_the_six_target_tactics() {
+fn bundled_pack_offers_all_and_the_ten_target_tactics_in_order() {
     let themes = chess3d::teaching::puzzle_themes(&PuzzlePack::bundled().unwrap());
     let offered: Vec<_> = themes
         .iter()
@@ -154,6 +165,10 @@ fn bundled_pack_offers_all_and_the_six_target_tactics() {
             (Some("hangingPiece"), "Hanging piece"),
             (Some("mateIn1"), "Mate in 1"),
             (Some("mateIn2"), "Mate in 2"),
+            (Some("discoveredAttack"), "Discovered attack"),
+            (Some("backRankMate"), "Back rank mate"),
+            (Some("deflection"), "Deflection"),
+            (Some("advancedPawn"), "Advanced pawn"),
         ]
     );
 }

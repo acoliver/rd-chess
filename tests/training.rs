@@ -169,6 +169,17 @@ fn tactic_and_band_choices_yield_their_intersection() {
 }
 
 #[test]
+fn advanced_pawn_tactic_after_last_band_keeps_the_band_selected() {
+    let mut driver = fixture();
+    choose_band(&mut driver, 3);
+    choose_tactic(&mut driver, 10);
+    let expected = bundled_ids("advancedPawn", Some("1800-plus"));
+    assert!(!expected.is_empty());
+    let seen = solve_order(&mut driver, expected.len());
+    assert_eq!(seen.into_iter().collect::<BTreeSet<_>>(), expected);
+}
+
+#[test]
 fn all_tactic_keeps_every_puzzle_in_the_band() {
     let mut driver = fixture();
     choose_band(&mut driver, 3);

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import unittest
 
-from select_puzzles import SOURCE, cli_zstd, select, rating_band
+from select_puzzles import SOURCE, THEMES, cli_zstd, select, rating_band
 
 
 class SelectionTests(unittest.TestCase):
@@ -18,8 +18,45 @@ class SelectionTests(unittest.TestCase):
         for theme in ("fork", "pin"):
             for rating in (900, 1500, 2100):
                 writer.writerow([f"{theme}{rating}", "test fen", "a2a3 a7a6", rating, theme])
+        for theme in ("discoveredAttack", "backRankMate", "deflection", "advancedPawn"):
+            for index, rating in enumerate((900, 1500, 2100)):
+                writer.writerow([f"{theme}{index}", "test fen", "a2a3 a7a6", rating, theme])
         stream.seek(0)
         return csv.DictReader(stream)
+
+    def test_new_theme_order_and_quotas_are_in_default_selector(self):
+        self.assertEqual(THEMES[-4:], ("discoveredAttack", "backRankMate", "deflection", "advancedPawn"))
+        rows = []
+        for theme in THEMES:
+            for band, rating in enumerate((900, 1500, 2100)):
+                rows.append({"PuzzleId": f"{theme}{band}", "FEN": "fen",
+                             "Moves": "a2a3 a7a6", "Rating": str(rating), "Themes": theme})
+        selected = select(rows, themes=THEMES, quotas=(1, 1, 1))
+        self.assertEqual(len(selected), 30)
+        self.assertEqual(selected, select(rows, themes=THEMES, quotas=(1, 1, 1)))
+
+    def test_new_themes_receive_band_quotas_and_selection_is_repeatable(self):
+        themes = ("fork", "pin", "discoveredAttack", "backRankMate", "deflection", "advancedPawn")
+        quotas = (1, 1, 1)
+        first = select(self.sample(), themes=themes, quotas=quotas)
+        second = select(self.sample(), themes=themes, quotas=quotas)
+        self.assertEqual(first, second)
+        for theme in themes:
+            assigned = [puzzle for puzzle in first if theme in puzzle["Themes"].split()]
+            self.assertEqual({rating_band(puzzle["Rating"]) for puzzle in assigned}, {0, 1, 2})
+
+    def test_default_selection_reserves_legacy_ids_before_using_buffered_rows(self):
+        def row(id, tags):
+            return {"PuzzleId": id, "FEN": "fen", "Moves": "a2a3 a7a6", "Rating": "900",
+                    "Themes": tags}
+
+        rows = [row("legacy", "discoveredAttack"), row("buffered", "discoveredAttack"),
+                row("legacy", "fork discoveredAttack")]
+        rows.extend(row(theme, theme) for theme in THEMES[1:])
+        selected = select(iter(rows), quotas=(1, 0, 0))
+        self.assertEqual([puzzle["PuzzleId"] for puzzle in selected],
+                         ["legacy", *THEMES[1:6], "buffered", *THEMES[7:]])
+        self.assertEqual(selected[0]["Themes"], "fork discoveredAttack")
 
     def test_balanced_inline_csv(self):
         rows = select(self.sample(), themes=("fork", "pin"), quotas=(1, 1, 1))
@@ -47,7 +84,7 @@ class SelectionTests(unittest.TestCase):
         pack = json.loads(path.read_text())
         self.assertEqual(pack["source"], SOURCE)
         self.assertEqual(select(pack["puzzles"]), pack["puzzles"])
-        self.assertEqual(len(pack["puzzles"]), 300)
+        self.assertEqual(len(pack["puzzles"]), 500)
         self.assertLess(path.stat().st_size, 200000)
 
     def test_cli_zstd_decompresses_a_stream(self):
