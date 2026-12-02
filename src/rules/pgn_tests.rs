@@ -353,7 +353,6 @@ fn pgn_semicolon_comment_braces_round_trip_without_injecting_movetext() {
 fn pgn_structural_errors_include_number_and_variation_context() {
     for (text, ply, token) in [
         ("1. *", 1, "*"),
-        ("1. 1.e4 *", 1, "1."),
         ("1.e4 (1.d4 1...) *", 2, ")"),
         ("1.e4 () *", 1, ")"),
         ("1.e4 (1.d4", 2, "<eof>"),
@@ -403,4 +402,60 @@ fn pgn_restores_repetition_and_en_passant_history() {
         parse(&game.export().unwrap()).unwrap()[0].state(),
         game.state()
     );
+}
+
+#[test]
+fn pgn_import_accepts_redundant_and_spaced_move_numbers() {
+    for text in [
+        "1 e4 1 e5 *",
+        "1 .e4 1 ...e5 *",
+        "1..e4 e5 *",
+        "1. 1.e4 e5 *",
+        "1\n% fake . *\n...e4 1.e5 *",
+        "1.e4 1.e5 *",
+        "1.e4 e5 (1... 1...c5) *",
+    ] {
+        let game = parse(text).unwrap_or_else(|error| panic!("{text:?}: {error}"));
+        assert_eq!(game[0].moves(), played("e2e4 e7e5").moves(), "{text:?}");
+    }
+}
+
+#[test]
+fn pgn_import_move_numbers_follow_fen_and_variation_positions() {
+    let fen = "4k3/8/8/8/8/8/8/R3K3 b - - 0 20";
+    let text = format!("[SetUp \"1\"] [FEN \"{fen}\"] 20. 20...Kd7 *");
+    let game = parse(&text).unwrap().remove(0);
+    assert_eq!(game.moves()[0].to_uci(), "e8d7");
+
+    let text = "1.e4 (1. d4 1...d5) 1. e5 *";
+    let game = parse(text).unwrap().remove(0);
+    assert_eq!(game.moves(), played("e2e4 e7e5").moves());
+}
+
+#[test]
+fn pgn_move_number_diagnostics_and_fullmove_boundary_are_preserved() {
+    for (text, token) in [("00.e4 *", "00."), ("04294967296.e4 *", "04294967296.")] {
+        failure(text, PgnErrorKind::Syntax, 1, 1, token);
+    }
+    failure("1. 2.e4 *", PgnErrorKind::Syntax, 1, 1, "2.");
+    failure(
+        "1e4 *",
+        PgnErrorKind::Move(MoveError::Notation),
+        1,
+        1,
+        "1e4",
+    );
+    failure("1. *", PgnErrorKind::Syntax, 1, 1, "*");
+    failure("1.e4 2...e5 *", PgnErrorKind::Syntax, 1, 2, "2...");
+
+    let fen = "4k3/8/8/8/8/8/8/R3K3 w - - 0 4294967295";
+    let text = format!("[SetUp \"1\"] [FEN \"{fen}\"] 04294967295 Ra2 *");
+    let game = parse(&text).unwrap().remove(0);
+    assert_eq!(
+        game.state().to_fen(),
+        "4k3/8/8/8/8/8/R7/4K3 b - - 1 4294967295"
+    );
+
+    let text = format!("[SetUp \"1\"] [FEN \"{fen}\"] 04294967295 .Ra2 *");
+    assert_eq!(parse(&text).unwrap()[0].state(), game.state());
 }

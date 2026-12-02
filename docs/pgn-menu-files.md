@@ -18,8 +18,10 @@ Saved games has an Import PGN choice. Its screen shows the drop directory and
 lists regular `.pgn` files in filename order (extension matching ignores case).
 Drop files there, then reopen Import PGN to refresh the list. A multi-game file
 opens a second list to choose the game. Arrows navigate, Enter opens, and Escape
-or Back returns to the previous screen. Empty files, non-UTF-8 data, oversized
-input and parser errors appear in status without replacing the live game.
+or Back returns to the previous screen. Import validates move-number indications
+against the current fullmove number; periods, spacing, escape lines and redundant
+correct indications do not change the parsed game. Empty files, non-UTF-8 data,
+oversized input and parser errors appear in status without replacing the live game.
 Import names cannot contain directory components; symlink directories and files
 are refused.
 

@@ -112,7 +112,7 @@ impl<'a> Parser<'a> {
                 };
                 return Err(self.error(ply, "<eof>", kind));
             };
-            if number_pending && !follows_number(token) {
+            if number_pending && !follows_number(token) && !matches!(token, Token::Number { .. }) {
                 return Err(self.error(ply, token.text(), PgnErrorKind::Syntax));
             }
             match token {
@@ -123,8 +123,8 @@ impl<'a> Parser<'a> {
                 }
                 Token::Nag(text) => self.nag(text, ply, !game.moves.is_empty())?,
                 Token::Word(text) if annotation(text) && !game.moves.is_empty() => (),
-                Token::Number(text) => {
-                    self.number(text, ply, &game.state)?;
+                Token::Number { text, digits } => {
+                    self.number(text, digits, ply, &game.state)?;
                     number_pending = true;
                 }
                 Token::Open => self.variation(game, depth, base)?,
@@ -172,12 +172,14 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
-    fn number(&self, text: &str, ply: usize, state: &ChessState) -> Result<(), PgnError> {
-        let number = text.trim_end_matches('.');
-        let dots = text.len() - number.len();
-        let correct_side = dots == 1 && state.side_to_move() == crate::Side::Ivory
-            || dots == 3 && state.side_to_move() == crate::Side::Onyx;
-        if number.parse::<u32>().ok() != Some(state.fullmove_number()) || !correct_side {
+    fn number(
+        &self,
+        text: &str,
+        digits: &str,
+        ply: usize,
+        state: &ChessState,
+    ) -> Result<(), PgnError> {
+        if digits.parse::<u32>().ok() != Some(state.fullmove_number()) {
             return Err(self.error(ply, text, PgnErrorKind::Syntax));
         }
         Ok(())

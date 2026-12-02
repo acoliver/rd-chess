@@ -4,7 +4,7 @@ use super::PgnErrorKind;
 pub(super) enum Token<'a> {
     Tag(&'a str),
     Comment(&'a str),
-    Number(&'a str),
+    Number { text: &'a str, digits: &'a str },
     Word(&'a str),
     Nag(&'a str),
     Open,
@@ -14,7 +14,8 @@ pub(super) enum Token<'a> {
 impl<'a> Token<'a> {
     pub fn text(self) -> &'a str {
         match self {
-            Self::Tag(s) | Self::Comment(s) | Self::Number(s) | Self::Word(s) | Self::Nag(s) => s,
+            Self::Tag(s) | Self::Comment(s) | Self::Word(s) | Self::Nag(s) => s,
+            Self::Number { text, .. } => text,
             Self::Open => "(",
             Self::Close => ")",
         }
@@ -119,12 +120,34 @@ impl<'a> Lexer<'a> {
 
     fn word(&mut self) -> Token<'a> {
         let digits = self.rest.bytes().take_while(u8::is_ascii_digit).count();
-        if digits > 0 && self.rest.as_bytes().get(digits) == Some(&b'.') {
-            let dots = self.rest[digits..]
+        if digits > 0 {
+            let mut lookahead = Lexer {
+                rest: &self.rest[digits..],
+                line_start: false,
+            };
+            lookahead.skip_space_and_escapes();
+            let periods = lookahead
+                .rest
                 .bytes()
-                .take_while(|&b| b == b'.')
+                .take_while(|&byte| byte == b'.')
                 .count();
-            return Token::Number(self.take(digits + dots));
+            let separated = lookahead.rest.len() != self.rest.len() - digits;
+            let has_indication = periods > 0
+                || separated
+                || lookahead.rest.is_empty()
+                || lookahead.rest.starts_with(['[', '{', ';', '(', ')', '$']);
+            if has_indication {
+                let length = if periods > 0 {
+                    self.rest.len() - lookahead.rest.len() + periods
+                } else {
+                    digits
+                };
+                let text = self.take(length);
+                return Token::Number {
+                    text,
+                    digits: &text[..digits],
+                };
+            }
         }
         let length = self
             .rest
