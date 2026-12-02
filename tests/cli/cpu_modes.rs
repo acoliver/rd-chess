@@ -1,4 +1,34 @@
 #[test]
+fn pgn_check_round_trips_a_black_to_move_setup_game() {
+    let initial_fen = "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 17";
+    let expected_final_fen = "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 19";
+    let mut game = chess3d::rules::pgn::PgnGame::new(
+        &chess3d::rules::ChessState::from_fen(initial_fen).unwrap(),
+    );
+    for uci in ["e7e5", "g2g4", "d8h4"] {
+        let chess_move = game.state().parse_uci(uci).unwrap();
+        game.play(chess_move).unwrap();
+    }
+    game.result = chess3d::rules::pgn::PgnResult::BlackWin;
+
+    let pgn = game.export().unwrap();
+    assert!(pgn.contains("[SetUp \"1\"]"), "{pgn}");
+    assert!(pgn.contains(&format!("[FEN \"{initial_fen}\"]")), "{pgn}");
+    assert!(pgn.contains("17... e5 18. g4 Qh4# 0-1"), "{pgn}");
+
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("black-win.pgn");
+    std::fs::write(&path, pgn.as_bytes()).unwrap();
+    let output = cli().arg("--pgn-check").arg(&path).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!("Game 1: {expected_final_fen} 0-1\n")
+    );
+}
+
+#[test]
 fn pgn_check_handles_escape_lines_and_preserves_raw_input_failures() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("games.pgn");
