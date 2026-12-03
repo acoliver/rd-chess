@@ -235,6 +235,10 @@ pub use pump::ProgressPump;
 pub use sound::SoundCue;
 pub use training::training_move_pixels;
 pub use ui::title_layout;
-use worldrunner::ui as ui_plan;
+mod ui_plan {
+    pub(super) use worldrunner::ui::annotations;
+    pub(super) use worldrunner::ui::contribution::{UiRenderPlan, extract_ui_layout};
+    pub(super) use worldrunner::ui::presentation::UiPresentation;
+}
 #[cfg(test)]
 mod hint_tests;
