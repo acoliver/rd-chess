@@ -21,7 +21,7 @@ fn required_gpu_capture_moves_capture_castle_and_exact_undo() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("retained GPU acceptance requires a device, never skips");
     let initial = capture_frame(&mut run, &queue, &inbox).unwrap();
     assert_eq!(initial.pixels.len(), 257 * 193 * 4);
@@ -106,7 +106,7 @@ fn playable_driver_and_cli_have_exact_matching_status_and_board_pixels() {
     let inbox = driver.captures();
     assert_eq!(queue.borrow().len(), 13, "one object batch per rules move");
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("GPU required, never skips");
     let moved = capture_frame(&mut run, &queue, &inbox).unwrap();
     assert_eq!(

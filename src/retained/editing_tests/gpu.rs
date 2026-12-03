@@ -33,7 +33,7 @@ fn native_label_field_draws_and_commits_through_the_host_input_queue() {
     let inputs = driver.inputs();
     let queue = driver.queue();
     let captures = driver.captures();
-    let mut run = host.windowless(&mut driver).expect("Metal required");
+    let mut run = host.windowless(&mut driver, None).expect("Metal required");
     let before = capture_frame(&mut run, &queue, &captures).unwrap();
     inputs.borrow_mut().extend([
         RetainedInput::PointerMoved([400., 204.]),

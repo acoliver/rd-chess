@@ -44,7 +44,7 @@ fn link_style_colour_is_drawn_inside_its_expected_underline_rect() {
     let host = RetainedHost::new(driver.board().unwrap().scene().clone(), options).unwrap();
     let queue = driver.queue();
     let inbox = driver.captures();
-    let mut run = host.windowless(&mut driver).expect("GPU required");
+    let mut run = host.windowless(&mut driver, None).expect("GPU required");
     let image = capture_frame(&mut run, &queue, &inbox).unwrap();
     let expected = [
         srgb_byte(color[0]),

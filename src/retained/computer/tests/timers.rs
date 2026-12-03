@@ -87,7 +87,7 @@ fn session_time_expiry_stops_search_and_plays_completed_move() {
     let (mut probe, host) = probe();
     let driver = probe.driver.clone();
     let timers = probe.timers.clone();
-    let mut run = host.windowless(&mut probe).unwrap();
+    let mut run = host.windowless(&mut probe, None).unwrap();
     let stop = slow_reply(&mut driver.borrow_mut(), run.host_mut());
     run.advance_time(SEARCH_BUDGET.checked_sub(Duration::from_millis(1)).unwrap())
         .unwrap();
@@ -112,7 +112,7 @@ fn session_time_expiry_stops_search_and_plays_completed_move() {
 fn thinking_label_uses_only_session_time_and_disappears_with_reply() {
     let (mut probe, host) = probe();
     let driver = probe.driver.clone();
-    let mut run = host.windowless(&mut probe).unwrap();
+    let mut run = host.windowless(&mut probe, None).unwrap();
     let stop = slow_reply(&mut driver.borrow_mut(), run.host_mut());
     assert!(!driver.borrow().status_text().contains("thinking"));
     for _ in 0..3 {
@@ -138,7 +138,7 @@ fn ready_reply_cancels_even_due_timers_before_their_delivery() {
     let (mut probe, host) = probe();
     let driver = probe.driver.clone();
     let timers = probe.timers.clone();
-    let mut run = host.windowless(&mut probe).unwrap();
+    let mut run = host.windowless(&mut probe, None).unwrap();
     let stop = slow_reply(&mut driver.borrow_mut(), run.host_mut());
     stop.store(true, Ordering::Relaxed);
     // Observe the queued completion without consuming it, so WorkReady and both
@@ -175,7 +175,7 @@ fn wait_ready(queue: &WorkQueue<Reply>) {
 fn production_submission_schedules_a_cap_even_while_the_worker_is_busy() {
     let (mut probe, host) = probe();
     let driver = probe.driver.clone();
-    let mut run = host.windowless(&mut probe).unwrap();
+    let mut run = host.windowless(&mut probe, None).unwrap();
     let queue = run.host_mut().work_queue(1, 1).unwrap();
     let release = Arc::new(AtomicBool::new(false));
     let worker_release = release.clone();
@@ -224,7 +224,7 @@ fn a_fast_production_reply_cancels_both_timers_without_flashing_status() {
     let (mut probe, host) = probe();
     let driver = probe.driver.clone();
     let timers = probe.timers.clone();
-    let mut run = host.windowless(&mut probe).unwrap();
+    let mut run = host.windowless(&mut probe, None).unwrap();
     driver.borrow_mut().advance_computer(run.host_mut());
     assert!(!driver.borrow().status_text().contains("thinking"));
     poll_reply(&mut run, &driver);
@@ -241,7 +241,7 @@ fn undo_restart_title_and_game_end_cancel_host_timers() {
         let (mut probe, host) = probe();
         let driver = probe.driver.clone();
         let timers = probe.timers.clone();
-        let mut run = host.windowless(&mut probe).unwrap();
+        let mut run = host.windowless(&mut probe, None).unwrap();
         let _stop = slow_reply(&mut driver.borrow_mut(), run.host_mut());
         match action {
             "undo" => driver.borrow_mut().undo().unwrap(),
@@ -273,7 +273,7 @@ fn load_while_thinking_cancels_timers_and_rejects_the_old_request() {
     driver.borrow_mut().open_store(root.path().to_path_buf());
     driver.borrow_mut().save_game(1).unwrap();
     let saved = driver.borrow().saved_payload(1).unwrap();
-    let mut run = host.windowless(&mut probe).unwrap();
+    let mut run = host.windowless(&mut probe, None).unwrap();
     let stop = slow_reply(&mut driver.borrow_mut(), run.host_mut());
     let old_generation = driver.borrow().computer.as_ref().unwrap().generation;
     let old_move = game(&driver.borrow()).parse_uci("g8f6").unwrap();
@@ -327,7 +327,7 @@ fn starting_lessons_and_puzzles_retires_search_timers() {
         let (mut probe, host) = probe();
         let driver = probe.driver.clone();
         let timers = probe.timers.clone();
-        let mut run = host.windowless(&mut probe).unwrap();
+        let mut run = host.windowless(&mut probe, None).unwrap();
         let stop = slow_reply(&mut driver.borrow_mut(), run.host_mut());
         driver.borrow_mut().training_action(action).unwrap();
         let training_game = game(&driver.borrow()).clone();

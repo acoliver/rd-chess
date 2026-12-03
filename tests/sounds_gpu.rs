@@ -55,7 +55,7 @@ fn assert_move_plays_to_completion(fen: &str, chess_move: &str, expected_cue: So
     let queue = driver.board.queue();
     let inbox = driver.board.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("audio acceptance requires a device, never skips");
 
     capture_frame(&mut run, &queue, &inbox).unwrap();
@@ -128,7 +128,7 @@ fn required_gpu_sound_off_survives_settings_reload_and_plays_nothing() {
     let queue = driver.board.queue();
     let inbox = driver.board.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("audio acceptance requires a device, never skips");
 
     capture_frame(&mut run, &queue, &inbox).unwrap();

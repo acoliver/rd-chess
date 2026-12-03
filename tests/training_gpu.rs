@@ -112,7 +112,7 @@ fn required_gpu_lessons_list_and_task_show_authored_highlight_pixels() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("Metal/lavapipe GPU required, no skips");
     capture_frame(&mut run, &queue, &inbox).unwrap();
     for name in ["home", "arrowdown", "arrowdown", "enter"] {
@@ -162,7 +162,7 @@ fn required_gpu_authored_arrow_pixels_follow_only_the_projected_board_line() {
     let mut driver = BoardDriver::with_board(board);
     driver.show_title().unwrap();
     let (inputs, queue, inbox) = (driver.inputs(), driver.queue(), driver.captures());
-    let mut run = host.windowless(&mut driver).unwrap();
+    let mut run = host.windowless(&mut driver, None).unwrap();
     capture_frame(&mut run, &queue, &inbox).unwrap();
     for name in ["home", "arrowdown", "arrowdown", "enter", "enter"] {
         key(&inputs, name);

@@ -68,7 +68,7 @@ fn required_gpu_review_replay_matches_independent_initial_board() {
     let queue = reference.queue();
     let inbox = reference.captures();
     let mut run = host
-        .windowless(&mut reference)
+        .windowless(&mut reference, None)
         .expect("Metal/lavapipe required");
     let expected = capture_frame(&mut run, &queue, &inbox).unwrap();
     run.shutdown().unwrap();
@@ -81,7 +81,7 @@ fn required_gpu_review_replay_matches_independent_initial_board() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("Metal/lavapipe required");
     let result = capture_frame(&mut run, &queue, &inbox).unwrap();
     click(&inputs, [250., 455.]);

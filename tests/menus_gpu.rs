@@ -65,7 +65,7 @@ fn required_gpu_title_and_pause_have_visible_native_focus_and_stable_pixels() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("Metal/lavapipe GPU required, no skips");
     let title = capture_frame(&mut run, &queue, &inbox).unwrap();
     save(&title, "title-menu.png");
@@ -125,7 +125,7 @@ fn required_gpu_smoke_title_retains_board_at_960_by_720() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("Metal/lavapipe GPU required, no skips");
     let title = capture_frame(&mut run, &queue, &inbox).unwrap();
     save(&title, "smoke-title-960x720.png");

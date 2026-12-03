@@ -33,7 +33,7 @@ fn required_gpu_continue_after_three_moves_restores_exact_pixels() {
     let queue = first.queue();
     let inbox = first.captures();
     let mut run = host(&first)
-        .windowless(&mut first)
+        .windowless(&mut first, None)
         .expect("Metal/lavapipe required");
     let before = capture_frame(&mut run, &queue, &inbox).unwrap();
     run.shutdown().unwrap();
@@ -45,7 +45,7 @@ fn required_gpu_continue_after_three_moves_restores_exact_pixels() {
     let inputs = next.inputs();
     let queue = next.queue();
     let inbox = next.captures();
-    let mut run = host(&next).windowless(&mut next).unwrap();
+    let mut run = host(&next).windowless(&mut next, None).unwrap();
     capture_frame(&mut run, &queue, &inbox).unwrap();
     inputs.borrow_mut().extend([
         RetainedInput::PointerMoved([400., 150.]),
@@ -88,7 +88,7 @@ fn required_gpu_resumed_computer_takes_its_turn_through_native_workready() {
     );
     let queue = next.queue();
     let inbox = next.captures();
-    let mut run = host(&next).windowless(&mut next).unwrap();
+    let mut run = host(&next).windowless(&mut next, None).unwrap();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     loop {
         capture_frame(&mut run, &queue, &inbox).unwrap();

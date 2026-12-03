@@ -148,7 +148,7 @@ fn required_gpu_hero_tops_and_knight_eye_select_their_pieces() {
     let queue = probe.driver.queue();
     let inbox = probe.driver.captures();
     let mut run = host
-        .windowless(&mut probe)
+        .windowless(&mut probe, None)
         .expect("GPU required, never skip");
     capture(&mut run, &queue, &inbox);
     for (name, world, id) in expected {
@@ -173,7 +173,7 @@ fn required_gpu_overhead_marker_move_offboard_deselect_and_unpresented_noop() {
     let queue = probe.driver.queue();
     let inbox = probe.driver.captures();
     let mut run = host
-        .windowless(&mut probe)
+        .windowless(&mut probe, None)
         .expect("GPU required, never skip");
     capture(&mut run, &queue, &inbox);
     let view = run.host().view().unwrap().unwrap();

@@ -194,7 +194,7 @@ fn present(options: &cli::Options, position: &Position) -> Result<(), Box<dyn Er
     if let Some(path) = &options.capture {
         let queue = driver.queue();
         let inbox = driver.captures();
-        let mut run = host.windowless(&mut driver)?;
+        let mut run = host.windowless(&mut driver, None)?;
         let image = capture_frame(&mut run, &queue, &inbox)?;
         write_png_atomic(
             path,

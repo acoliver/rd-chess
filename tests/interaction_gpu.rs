@@ -110,7 +110,7 @@ fn required_gpu_click_moves_show_status_and_move_board_pixels() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("GPU required, never skip");
     let initial = capture_frame(&mut run, &queue, &inbox).unwrap();
     save(&initial, "initial-status");
@@ -168,7 +168,7 @@ fn required_gpu_promotion_dialog_consumes_click_and_shows_underpromotion() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("GPU required, never skip");
     let initial = capture_frame(&mut run, &queue, &inbox).unwrap();
     click(&inputs, project(&view, square("a7")));
@@ -232,7 +232,7 @@ fn required_gpu_computer_replies_to_synthetic_e2e4() {
     let queue = driver.queue();
     let inbox = driver.captures();
     let mut run = host
-        .windowless(&mut driver)
+        .windowless(&mut driver, None)
         .expect("GPU required, never skip");
     let initial = capture_frame(&mut run, &queue, &inbox).unwrap();
     click(&inputs, project(&view, square("e2")));
@@ -267,7 +267,7 @@ fn reference_reply() -> RgbaImage {
     }
     let queue = driver.queue();
     let inbox = driver.captures();
-    let mut run = host.windowless(&mut driver).unwrap();
+    let mut run = host.windowless(&mut driver, None).unwrap();
     let result = capture_frame(&mut run, &queue, &inbox).unwrap();
     run.shutdown().unwrap();
     result
