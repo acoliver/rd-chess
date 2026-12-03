@@ -1,13 +1,11 @@
+use super::ui_plan::annotations::{AnnotationPoint, AnnotationPrimitive};
 use super::{BoardDriver, ComputerGame, RetainedBoard, Screen, viewer_options};
 use crate::{CameraPreset, Side, Square, rules::ChessState, teaching::AnnotationPalette};
 use glam::Vec3;
 use std::time::{Duration, Instant};
 use worldrunner::{
     scene::viewer::RetainedHost,
-    ui::{
-        UiAccessAction, UiAccessRequest,
-        plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive},
-    },
+    ui::{UiAccessAction, UiAccessRequest},
 };
 
 const CAPTURE: &str = "6k1/8/8/8/8/8/q7/R5K1 w - - 0 1";

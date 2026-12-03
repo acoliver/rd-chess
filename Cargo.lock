@@ -679,6 +679,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "winit",
  "worldrunner",
 ]
 
@@ -2518,6 +2519,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
+name = "rspirv"
+version = "0.13.0+sdk-1.4.341.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "091dca2e1d6fd3098417b5ec88e77e80d1ba5945750943419dc976858082c296"
+dependencies = [
+ "rustc-hash 1.1.0",
+ "spirv",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2797,12 +2808,6 @@ checksum = "d9571ea910ebd84c86af4b3ed27f9dbdc6ad06f17c5f96146b2b671e2976744f"
 dependencies = [
  "bitflags 2.13.2",
 ]
-
-[[package]]
-name = "spirv-webgpu-transform"
-version = "0.1.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85ad0efbe758660a93af3ebd634c997d00b71acf4dc195ba928e35a6ffaaeccf"
 
 [[package]]
 name = "stable_deref_trait"
@@ -3841,7 +3846,7 @@ dependencies = [
 [[package]]
 name = "worldrunner"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "glam",
  "worldrunner-asset-id",
@@ -3855,7 +3860,6 @@ dependencies = [
  "worldrunner-scene-viewer",
  "worldrunner-world-generation",
  "worldrunner-world-model",
- "worldrunner-world-runtime",
  "worldrunner-world-schema",
  "worldrunner-world-simulation",
 ]
@@ -3863,7 +3867,7 @@ dependencies = [
 [[package]]
 name = "worldrunner-asset-id"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "blake3",
  "serde",
@@ -3873,7 +3877,7 @@ dependencies = [
 [[package]]
 name = "worldrunner-camera"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "glam",
  "serde",
@@ -3883,63 +3887,27 @@ dependencies = [
 [[package]]
 name = "worldrunner-core-types"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "serde",
  "uuid",
 ]
 
 [[package]]
-name = "worldrunner-import-schema"
-version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "worldrunner-material"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
-dependencies = [
- "blake3",
- "postcard",
- "serde",
- "thiserror 2.0.21",
- "worldrunner-asset-id",
-]
-
-[[package]]
-name = "worldrunner-mesh"
-version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "postcard",
  "serde",
  "thiserror 2.0.21",
  "worldrunner-asset-id",
-]
-
-[[package]]
-name = "worldrunner-package"
-version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
-dependencies = [
- "blake3",
- "postcard",
- "serde",
- "thiserror 2.0.21",
- "worldrunner-asset-id",
- "zstd",
 ]
 
 [[package]]
 name = "worldrunner-render-gpu"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "pollster",
  "thiserror 2.0.21",
@@ -3949,7 +3917,7 @@ dependencies = [
 [[package]]
 name = "worldrunner-render-lighting"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "glam",
 ]
@@ -3957,21 +3925,15 @@ dependencies = [
 [[package]]
 name = "worldrunner-render-plan"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "glam",
  "serde",
  "serde_json",
- "sha2",
  "thiserror 2.0.21",
- "worldrunner-asset-id",
  "worldrunner-camera",
  "worldrunner-material",
- "worldrunner-mesh",
- "worldrunner-package",
  "worldrunner-texture",
- "worldrunner-world-model",
- "worldrunner-world-runtime",
  "worldrunner-world-schema",
  "worldrunner-world-simulation",
 ]
@@ -3979,7 +3941,7 @@ dependencies = [
 [[package]]
 name = "worldrunner-render-post"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "thiserror 2.0.21",
  "wgpu",
@@ -3990,20 +3952,21 @@ dependencies = [
 [[package]]
 name = "worldrunner-render-program"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "blake3",
  "naga",
+ "rspirv",
  "thiserror 2.0.21",
  "wgpu",
  "worldrunner-render-gpu",
- "worldrunner-unity-serialized",
+ "worldrunner-render-post",
 ]
 
 [[package]]
 name = "worldrunner-render-scene"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "glam",
  "half",
@@ -4017,12 +3980,14 @@ dependencies = [
  "worldrunner-render-post",
  "worldrunner-render-program",
  "worldrunner-render-shadow",
+ "worldrunner-texture",
+ "worldrunner-world-simulation",
 ]
 
 [[package]]
 name = "worldrunner-render-shadow"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "glam",
  "thiserror 2.0.21",
@@ -4032,7 +3997,7 @@ dependencies = [
 [[package]]
 name = "worldrunner-save"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "atomic-write-file",
  "blake3",
@@ -4045,7 +4010,7 @@ dependencies = [
 [[package]]
 name = "worldrunner-scene-viewer"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -4062,6 +4027,7 @@ dependencies = [
  "worldrunner-render-gpu",
  "worldrunner-render-plan",
  "worldrunner-render-post",
+ "worldrunner-render-program",
  "worldrunner-render-scene",
  "worldrunner-world-simulation",
 ]
@@ -4069,25 +4035,16 @@ dependencies = [
 [[package]]
 name = "worldrunner-texture"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "worldrunner-unity-serialized"
-version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
-dependencies = [
- "spirv-webgpu-transform",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "worldrunner-world-generation"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "blake3",
  "serde",
@@ -4102,30 +4059,17 @@ dependencies = [
 [[package]]
 name = "worldrunner-world-model"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "serde",
  "sha2",
  "thiserror 2.0.21",
-]
-
-[[package]]
-name = "worldrunner-world-runtime"
-version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "worldrunner-import-schema",
- "worldrunner-world-model",
 ]
 
 [[package]]
 name = "worldrunner-world-schema"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "blake3",
  "serde",
@@ -4138,7 +4082,7 @@ dependencies = [
 [[package]]
 name = "worldrunner-world-simulation"
 version = "0.1.0"
-source = "git+https://github.com/acoliver/real-disunity.git?rev=621f541491b9f3fed0ffa15ad17b505553631271#621f541491b9f3fed0ffa15ad17b505553631271"
+source = "git+https://github.com/acoliver/real-disunity.git?rev=37725a914fb5810fe6845a31e4277c08aa791aa5#37725a914fb5810fe6845a31e4277c08aa791aa5"
 dependencies = [
  "ab_glyph",
  "glam",
@@ -4354,34 +4298,6 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
-
-[[package]]
-name = "zstd"
-version = "0.13.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e91ee311a569c327171651566e07972200e76fcfe2242a4fa446149a3881c08a"
-dependencies = [
- "zstd-safe",
-]
-
-[[package]]
-name = "zstd-safe"
-version = "7.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "64d80649ab6db9d9f6f9c80a40becd948eda4714a0a5ac8c4d157a32231c7882"
-dependencies = [
- "zstd-sys",
-]
-
-[[package]]
-name = "zstd-sys"
-version = "2.1.2+zstd.1.5.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "481ada9c543b2323cbb7bbdbb5249177fbf0188ed959ed2c15e4b22421c84ed3"
-dependencies = [
- "cc",
- "pkg-config",
-]
 
 [[package]]
 name = "zvariant"

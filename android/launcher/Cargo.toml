@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "chess3d-android"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+chess3d = { path = "../..", features = ["android"] }
+winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"] }

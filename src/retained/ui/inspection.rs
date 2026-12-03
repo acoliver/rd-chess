@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn inspection_uses_authored_status_and_title_rows_at_each_viewport() {
-        for viewport in [[960, 720], [1200, 900]] {
+        for viewport in [[960, 720], [1200, 900], [1080, 2400]] {
             let value = title_layout(viewport).unwrap();
             let entries = value["entries"].as_object().unwrap();
             assert_eq!(entries.len(), menus::TITLE.len());

@@ -44,13 +44,15 @@ cargo run --locked -j2 -- --load assets/positions/study.json
 ```
 
 The `worldrunner` facade is a Git dependency pinned to the full commit
-`621f541491b9f3fed0ffa15ad17b505553631271` from
+`37725a914fb5810fe6845a31e4277c08aa791aa5` from
 `https://github.com/acoliver/real-disunity.git`. Cargo builds that revision,
 not a sibling checkout. `engine-revision` records the same SHA, and the default
 and viewer dependency graph gates verify every SDK package's exact Git origin,
 requested revision and resolved checksum, with one rendering implementation.
-When updating the engine, change the Cargo `rev`, `engine-revision` and lockfile
-together.
+When updating the engine, change the Cargo `rev`, `engine-revision`, and both
+the root and Android launcher lockfiles together.
+
+See [Android debug builds](android/README.md) for the ARM64 APK and emulator checks.
 
 For optional SDK inspection, `python3 tools/bootstrap_engine.py` fetches the pinned
 revision into `../real-disunity`. It stages a clone and publishes it only after a

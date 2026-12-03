@@ -41,7 +41,7 @@ fn training_checkpoints_preserve_saved_games_and_return_to_continue() {
     assert_eq!(annotations.len(), 2);
     assert!(annotations.iter().all(|a| matches!(
         a.primitive,
-        worldrunner::ui::plan::ui::annotations::AnnotationPrimitive::Circle { .. }
+        crate::retained::ui_plan::annotations::AnnotationPrimitive::Circle { .. }
     )));
     assert!(driver.training_highlights().is_empty());
     driver.show_title().unwrap();

@@ -26,7 +26,7 @@ pub(super) struct Training {
     hint: String,
     hint_level: u8,
     pub palette: crate::teaching::AnnotationPalette,
-    pub annotations: Vec<worldrunner::ui::plan::ui::annotations::Annotation>,
+    pub annotations: Vec<crate::retained::ui_plan::annotations::Annotation>,
     highlights: BTreeSet<Square>,
     puzzle_cursor: usize,
     band: Option<&'static str>,

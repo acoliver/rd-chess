@@ -1,14 +1,14 @@
 mod authored;
 use super::*;
+use crate::retained::ui_plan::annotations::{
+    AnnotationDepth, AnnotationPoint, AnnotationPrimitive,
+};
 use crate::{
     CameraPreset,
     retained::{RetainedBoard, Screen, menus::MenuAction, viewer_options},
     rules::ChessState,
 };
 use glam::Vec3;
-use worldrunner::ui::plan::ui::annotations::{
-    AnnotationDepth, AnnotationPoint, AnnotationPrimitive,
-};
 
 fn fixture() -> BoardDriver {
     let board = RetainedBoard::new(ChessState::initial(), 42).unwrap();

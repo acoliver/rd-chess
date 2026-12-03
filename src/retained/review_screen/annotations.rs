@@ -1,5 +1,5 @@
 use super::{BoardDriver, ReviewMode};
-use worldrunner::ui::plan::ui::annotations::Annotation;
+use crate::retained::ui_plan::annotations::Annotation;
 
 impl BoardDriver {
     pub(in crate::retained) fn review_annotations(&self) -> Vec<Annotation> {

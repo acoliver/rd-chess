@@ -58,7 +58,9 @@ impl Sounds {
     }
 
     pub(super) fn update(&mut self, audio: &mut AudioService, enabled: bool) -> Result<(), String> {
-        self.update_with(audio, enabled, AudioService::start_device)
+        self.update_with(audio, enabled, |audio| {
+            audio.start_device(AudioService::open_default_device)
+        })
     }
 
     /// The device opens on the first update with Sound on, so a game with Sound off never touches it.

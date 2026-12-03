@@ -225,10 +225,16 @@ mod watchdog;
 pub use computer::ComputerGame;
 pub use driver::{BoardDriver, CaptureInbox, InputInbox, TransactionQueue};
 pub use host::{capture_frame, viewer_options};
+
+#[cfg(any(test, all(target_os = "android", feature = "android")))]
+mod android_title;
+#[cfg(all(target_os = "android", feature = "android"))]
+pub use android_title::run_android_title;
 pub use menus::Screen;
 pub use pump::ProgressPump;
 pub use sound::SoundCue;
 pub use training::training_move_pixels;
 pub use ui::title_layout;
+use worldrunner::ui as ui_plan;
 #[cfg(test)]
 mod hint_tests;

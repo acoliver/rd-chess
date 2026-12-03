@@ -1,15 +1,13 @@
+use super::ui_plan::annotations::Annotation;
 use super::{BoardDriver, Screen, computer::Reply};
 use crate::{
     rules::{ChessState, LegalMove, MoveError},
     search::{Analysis, Limits, Search},
     teaching::{Budget, FactKind, explain_move},
 };
-use worldrunner::{
-    scene::viewer::{
-        RetainedHost, WorkCompletion, WorkFailure, WorkQueue, WorkQueueError, WorkSubmitError,
-        WorkTicket,
-    },
-    ui::plan::ui::annotations::Annotation,
+use worldrunner::scene::viewer::{
+    RetainedHost, WorkCompletion, WorkFailure, WorkQueue, WorkQueueError, WorkSubmitError,
+    WorkTicket,
 };
 
 #[derive(Debug, thiserror::Error)]

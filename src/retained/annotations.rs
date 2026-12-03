@@ -1,3 +1,6 @@
+use super::ui_plan::annotations::{
+    Annotation, AnnotationDepth, AnnotationPoint, AnnotationPrimitive,
+};
 use super::{BoardDriver, Screen};
 use crate::{
     Square,
@@ -5,10 +8,7 @@ use crate::{
     teaching::{AnnotationPalette, Annotations},
 };
 use glam::{Vec2, Vec3};
-use worldrunner::ui::{
-    TextRun,
-    plan::ui::annotations::{Annotation, AnnotationDepth, AnnotationPoint, AnnotationPrimitive},
-};
+use worldrunner::ui::TextRun;
 
 impl BoardDriver {
     /// The same world-anchored primitives consumed by the native UI publisher.

@@ -6,9 +6,9 @@ use worldrunner::{
         ComponentDesc, ObjectDesc, ObjectHandle, ParentSpace, World, WorldError, WorldSettings,
     },
     ui::{
-        Canvas, CanvasRenderer, FontBook, FontId, HorizontalAlign, RectTransform, TextRun, UiAlign,
-        UiAxis, UiControl, UiGeometry, UiLayoutGroup, UiLimits, UiRouter, UiStyle, UiVertex,
-        VerticalAlign,
+        Canvas, CanvasMode, CanvasRenderer, FontBook, FontId, HorizontalAlign, RectTransform,
+        TextRun, UiAlign, UiAxis, UiControl, UiGeometry, UiLayoutGroup, UiLimits, UiRouter,
+        UiStyle, UiVertex, VerticalAlign,
     },
 };
 
@@ -45,7 +45,13 @@ impl NativeUi {
             .register(include_bytes!("../../../assets/fonts/SpaceMono-Regular.ttf").to_vec())?;
         let root = world.create_object(ObjectDesc::default())?;
         world.add_component(root, ComponentDesc::RectTransform(RectTransform::default()))?;
-        world.add_component(root, ComponentDesc::Canvas(Canvas::default()))?;
+        world.add_component(
+            root,
+            ComponentDesc::Canvas(Canvas {
+                mode: CanvasMode::ScreenSpaceOverlay,
+                ..Canvas::default()
+            }),
+        )?;
         let fonts = Arc::new(fonts);
         Ok(Self {
             world,
@@ -186,6 +192,7 @@ fn panel_geometry(size: Vec2, pivot: Vec2) -> Result<Arc<UiGeometry>, WorldError
         position,
         uv,
         color: PANEL_COLOR,
+        extra_uv: Default::default(),
     });
     Ok(Arc::new(UiGeometry::new(
         vertices.to_vec(),

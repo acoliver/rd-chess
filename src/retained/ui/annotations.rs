@@ -1,14 +1,28 @@
 use super::{GameUi, UiOverlay, UiRenderPlan};
-use std::{collections::BTreeMap, sync::Arc};
-use worldrunner::{
-    scene::gpu::SceneView,
-    ui::plan::ui::{
-        UiPresentation,
-        annotations::{Annotation, extract_annotations},
-    },
+use crate::retained::ui_plan::{
+    UiPresentation,
+    annotations::{Annotation, extract_annotations},
 };
+use std::{collections::BTreeMap, sync::Arc};
+use worldrunner::scene::gpu::SceneView;
 
 impl GameUi {
+    #[cfg(all(target_os = "android", debug_assertions))]
+    pub(in crate::retained) fn trace_draw_counts(&self) -> Option<[usize; 4]> {
+        let plan = self.plan.as_ref()?;
+        let presentation = self.presentation.as_ref()?;
+        Some([
+            plan.texts.len(),
+            plan.graphics.len(),
+            presentation.draws.len(),
+            presentation
+                .draws
+                .iter()
+                .filter(|draw| draw.material.is_none())
+                .count(),
+        ])
+    }
+
     pub(in crate::retained) fn annotation_font(&self) -> worldrunner::ui::FontId {
         self.native.font
     }
@@ -37,8 +51,9 @@ impl GameUi {
         if self.presentation.as_ref() == Some(&presentation) {
             return Ok(None);
         }
-        let overlay = UiOverlay::from_presentation(&presentation, &BTreeMap::new())
-            .map_err(|e| e.to_string())?;
+        let overlay =
+            UiOverlay::from_presentation(&presentation, &BTreeMap::new(), &Default::default())
+                .map_err(|e| e.to_string())?;
         self.presentation = Some(presentation);
         Ok(Some(Arc::new(overlay)))
     }

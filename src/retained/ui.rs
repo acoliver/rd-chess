@@ -26,17 +26,17 @@ mod pgn_pages;
 mod storage_pages;
 mod text_entry;
 mod widgets;
-use super::menus::{self, MenuAction, Screen};
+use super::{
+    menus::{self, MenuAction, Screen},
+    ui_plan::{UiRenderPlan, extract_ui_layout},
+};
 use glam::Vec2;
 use std::{collections::BTreeMap, sync::Arc};
 use widgets::NativeUi;
 use worldrunner::{
     scene::gpu::simulation::UiOverlay,
     simulation::{ComponentDesc, ComponentHandle, ObjectHandle, PointerEvent, WorldError},
-    ui::{
-        RectTransform, UiAction, UiControl, UiKey, UiResponse,
-        plan::ui::{UiRenderPlan, extract_ui_layout},
-    },
+    ui::{RectTransform, UiAction, UiControl, UiKey, UiResponse},
 };
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -77,8 +77,8 @@ pub(super) struct GameUi {
     state: Option<UiState>,
     cached: Option<(String, [u32; 2])>,
     plan: Option<UiRenderPlan>,
-    presentation: Option<worldrunner::ui::plan::ui::UiPresentation>,
-    annotation_draws: worldrunner::ui::plan::ui::UiPresentation,
+    presentation: Option<crate::retained::ui_plan::UiPresentation>,
+    annotation_draws: crate::retained::ui_plan::UiPresentation,
     dirty: bool,
 }
 impl GameUi {
@@ -113,7 +113,7 @@ impl GameUi {
             cached: None,
             plan: None,
             presentation: None,
-            annotation_draws: worldrunner::ui::plan::ui::UiPresentation::default(),
+            annotation_draws: crate::retained::ui_plan::UiPresentation::default(),
             dirty: true,
         };
         ui.build_pages()?;

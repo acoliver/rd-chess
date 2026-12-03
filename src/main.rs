@@ -158,7 +158,7 @@ fn prepare_view(
 #[cfg(feature = "viewer")]
 fn present(options: &cli::Options, position: &Position) -> Result<(), Box<dyn Error>> {
     use chess3d::retained::{BoardDriver, RetainedBoard, capture_frame, viewer_options};
-    use worldrunner::scene::viewer::RetainedHost;
+    use worldrunner::scene::viewer::{RetainedHost, ViewerStart};
     let mut driver = BoardDriver::default();
     let (scene, preset) = if options.load.is_none() && options.view != "lineup" {
         driver = BoardDriver::with_board(RetainedBoard::new(ChessState::initial(), position.seed)?);
@@ -204,7 +204,7 @@ fn present(options: &cli::Options, position: &Position) -> Result<(), Box<dyn Er
         )?;
         run.shutdown()?;
     } else {
-        host.run(&mut driver)?;
+        host.run(ViewerStart::new()?, &mut driver)?;
     }
     Ok(())
 }

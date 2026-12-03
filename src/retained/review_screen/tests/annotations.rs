@@ -1,10 +1,10 @@
 use super::*;
-use worldrunner::ui::plan::ui::annotations::{
+use crate::retained::ui_plan::annotations::{
     AnnotationDepth, AnnotationPoint, AnnotationPrimitive,
 };
 
 fn assert_move(
-    annotation: &worldrunner::ui::plan::ui::annotations::Annotation,
+    annotation: &crate::retained::ui_plan::annotations::Annotation,
     mv: LegalMove,
     expected: [f32; 4],
 ) {

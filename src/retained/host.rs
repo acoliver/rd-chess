@@ -20,7 +20,13 @@ pub fn viewer_options(scene: &RenderScene, preset: CameraPreset, size: [u32; 2])
             .effects()
             .expect("chess supplies studio lighting")
             .camera(),
+        #[cfg(not(target_os = "android"))]
         frame_profile: FrameProfile::Legacy,
+        #[cfg(target_os = "android")]
+        frame_profile: FrameProfile::Hdr {
+            samples: 1,
+            tone_map: worldrunner::scene::post::ToneMap::Clamp,
+        },
         frames_in_flight: 2,
         orbit: OrbitLimits {
             min_distance_millimeters: 2_000.0,
@@ -41,6 +47,9 @@ pub fn viewer_options(scene: &RenderScene, preset: CameraPreset, size: [u32; 2])
         adapter_callback: None,
         cadence: PresentationCadence::default(),
         ssr: None,
+        window_mode: Default::default(),
+        texture_tiers: None,
+        game: Default::default(),
     }
 }
 

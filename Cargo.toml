@@ -42,6 +42,7 @@ publish.workspace = true
 [features]
 default = []
 viewer = ["worldrunner/scene-viewer", "worldrunner/ui", "worldrunner/world"]
+android = ["viewer", "dep:winit"]
 
 [dependencies]
 atomic-write-file.workspace = true
@@ -51,7 +52,10 @@ pollster.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-worldrunner = { git = "https://github.com/acoliver/real-disunity.git", rev = "621f541491b9f3fed0ffa15ad17b505553631271", default-features = false, features = ["scene"] }
+worldrunner = { git = "https://github.com/acoliver/real-disunity.git", rev = "37725a914fb5810fe6845a31e4277c08aa791aa5", default-features = false, features = ["scene"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"], optional = true }
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -75,6 +75,7 @@ pub(super) fn border(size: Vec2) -> Result<Arc<UiGeometry>, WorldError> {
                 position: [point.x, point.y, 0.],
                 uv: [0., 0.],
                 color: [1.; 4],
+                extra_uv: Default::default(),
             });
         }
         indices.extend([base, base + 1, base + 2, base + 2, base + 3, base]);
