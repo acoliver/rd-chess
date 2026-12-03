@@ -5,8 +5,11 @@ use serde_json::json;
 use worldrunner::scene::gpu;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let context = pollster::block_on(gpu::device::GpuContext::request_with_features(
-        gpu::wgpu::Features::empty(),
+    let context = pollster::block_on(gpu::device::GpuContext::request(
+        &gpu::device::DeviceRequest {
+            features: gpu::wgpu::Features::empty(),
+            ..Default::default()
+        },
     ))?;
     let info = context.adapter().get_info();
     let instance = gpu::wgpu::Instance::new(gpu::wgpu::InstanceDescriptor {
@@ -31,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "driver": info.driver, "driver_info": info.driver_info },
             "available_adapter_names": available_names,
             "overhead_centers": centers,
-            "provenance": "GpuContext::request_with_features(empty), same acquisition API as CLI; separate probe process, not CLI instrumentation; exactly one PRIMARY adapter required"
+            "provenance": "GpuContext::request(DeviceRequest with empty required features), same acquisition API as CLI; separate probe process, not CLI instrumentation; exactly one PRIMARY adapter required"
         })
     );
     Ok(())

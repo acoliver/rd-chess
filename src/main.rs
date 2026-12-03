@@ -217,7 +217,13 @@ fn configure_game(
 ) -> Result<(), Box<dyn Error>> {
     if options.window && driver.board().is_some() {
         let root = options.data_dir.clone().map_or_else(
-            || worldrunner::scene::viewer::application_root("org.acoliver.chess3d"),
+            || {
+                worldrunner::scene::viewer::application_root(
+                    "org.acoliver.chess3d",
+                    std::env::consts::OS,
+                    |name| std::env::var_os(name),
+                )
+            },
             Ok,
         )?;
         driver.open_store(root);
@@ -260,8 +266,11 @@ fn present(options: &cli::Options, position: &Position) -> Result<(), Box<dyn Er
             .camera(),
         viewport,
     )?;
-    let context = pollster::block_on(gpu::device::GpuContext::request_with_features(
-        gpu::wgpu::Features::empty(),
+    let context = pollster::block_on(gpu::device::GpuContext::request(
+        &gpu::device::DeviceRequest {
+            features: gpu::wgpu::Features::empty(),
+            ..Default::default()
+        },
     ))?;
     let image = gpu::shadows::capture_scene_shadowed(
         &context,

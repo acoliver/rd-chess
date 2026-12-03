@@ -1,13 +1,17 @@
 //! Required-device acceptance through the public game and engine facade APIs.
 use chess3d::{Position, render_scene};
 use glam::Vec3;
-use worldrunner::scene::gpu;
+use gpu::{
+    compositor::{ColorDepth, FrameRenderer},
+    device::GpuContext,
+    draw::PreparedScene,
+    offscreen::OffscreenTarget,
+    shadows::{DirectionalShadowSettings, ShadowError, ShadowedScene, ShadowedTarget},
+};
+use worldrunner::scene::{gpu, plan::RenderScene, post};
 
 #[test]
 fn required_gpu_retained_renderer_survives_target_recreation_and_device_lifetimes() {
-    use gpu::offscreen::OffscreenTarget;
-    use gpu::shadows::{DirectionalShadowSettings, ShadowedScene};
-
     let position = Position::initial(342);
     let original = {
         let context = required_context();
@@ -16,9 +20,13 @@ fn required_gpu_retained_renderer_survives_target_recreation_and_device_lifetime
             resolution: 512,
             ..chess3d::shadow_settings()
         };
-        let mut renderer = ShadowedScene::new(&context, &scene, settings).unwrap();
+        let mut renderer = RetainedCapture::new(&context, &scene, settings, [257, 193]);
         let mut original = None;
         for (width, height) in [(257, 193), (321, 201), (257, 193)] {
+            renderer
+                .scheduler
+                .resize(context.device(), [width, height])
+                .unwrap();
             let view = gpu::SceneView::new(
                 gpu::CameraPose {
                     eye_millimeters: [8_200, -10_500, 10_000],
@@ -32,7 +40,7 @@ fn required_gpu_retained_renderer_survives_target_recreation_and_device_lifetime
             )
             .unwrap();
             let mut target = OffscreenTarget::new(context.device(), view.viewport()).unwrap();
-            let pixels = retained_capture(&context, &mut renderer, &view, &mut target);
+            let pixels = renderer.capture(&context, &view, &mut target);
             let row_bytes = usize::try_from(width).unwrap() * 4;
             assert_eq!(pixels.len(), row_bytes * usize::try_from(height).unwrap());
             assert!(pixels.chunks_exact(4).all(|pixel| pixel[3] == 255));
@@ -40,7 +48,7 @@ fn required_gpu_retained_renderer_survives_target_recreation_and_device_lifetime
             assert!(pixels.chunks_exact(4).any(|pixel| pixel[0] < 80));
             assert_eq!(
                 pixels,
-                retained_capture(&context, &mut renderer, &view, &mut target),
+                renderer.capture(&context, &view, &mut target),
                 "reused odd-width target must read back identical tightly packed rows"
             );
             if width == 257 {
@@ -99,8 +107,11 @@ fn capture(context: &gpu::device::GpuContext, position: &Position) -> Vec<u8> {
 }
 
 fn required_context() -> gpu::device::GpuContext {
-    let context = pollster::block_on(gpu::device::GpuContext::request_with_features(
-        gpu::wgpu::Features::empty(),
+    let context = pollster::block_on(gpu::device::GpuContext::request(
+        &gpu::device::DeviceRequest {
+            features: gpu::wgpu::Features::empty(),
+            ..Default::default()
+        },
     ))
     .expect(
         "Chess3D acceptance requires a real GPU device; missing adapters are failures, not skips",
@@ -216,19 +227,18 @@ fn assert_light_updates(
     view: &gpu::SceneView,
     settings: gpu::shadows::DirectionalShadowSettings,
 ) {
-    use gpu::offscreen::OffscreenTarget;
-    use gpu::shadows::{DirectionalShadowSettings, ShadowError, ShadowedScene};
-
-    let mut renderer = ShadowedScene::new(context, scene, settings).unwrap();
+    let viewport = view.viewport();
+    let mut renderer =
+        RetainedCapture::new(context, scene, settings, [viewport.width, viewport.height]);
     let mut target = OffscreenTarget::new(context.device(), view.viewport()).unwrap();
     for reverse in [false, true] {
         let effects =
             effects_with_sun_and_cascades(scene.effects().unwrap(), reverse, vec![48_000]);
-        renderer.set_effects(&effects).unwrap();
-        renderer.set_settings(context, settings).unwrap();
-        let shadowed = retained_capture(context, &mut renderer, view, &mut target);
+        renderer.scene.set_effects(&effects).unwrap();
+        renderer.scene.set_settings(context, settings).unwrap();
+        let shadowed = renderer.capture(context, view, &mut target);
         assert!(matches!(
-            renderer.set_effects(&effects_with_sun_and_cascades(
+            renderer.scene.set_effects(&effects_with_sun_and_cascades(
                 scene.effects().unwrap(),
                 !reverse,
                 vec![12_000, 24_000, 36_000, 48_000, 60_000],
@@ -237,10 +247,11 @@ fn assert_light_updates(
         ));
         assert_eq!(
             shadowed,
-            retained_capture(context, &mut renderer, view, &mut target),
+            renderer.capture(context, view, &mut target),
             "rejected cascade/light update must preserve the rendered frame"
         );
         renderer
+            .scene
             .set_settings(
                 context,
                 DirectionalShadowSettings {
@@ -249,7 +260,7 @@ fn assert_light_updates(
                 },
             )
             .unwrap();
-        let unshadowed = retained_capture(context, &mut renderer, view, &mut target);
+        let unshadowed = renderer.capture(context, view, &mut target);
         let dark_receivers = shadow_receiver_counts(view, &shadowed, &unshadowed);
         println!("Chess queen shadow receivers (reverse={reverse}): {dark_receivers:?}");
         let shadow_side = usize::from(reverse);
@@ -265,21 +276,74 @@ fn assert_light_updates(
     }
 }
 
-fn retained_capture(
-    context: &gpu::device::GpuContext,
-    renderer: &mut gpu::shadows::ShadowedScene,
-    view: &gpu::SceneView,
-    target: &mut gpu::offscreen::OffscreenTarget,
-) -> Vec<u8> {
-    renderer
-        .render(
+struct RetainedCapture {
+    scene: ShadowedScene,
+    scheduler: FrameRenderer,
+}
+
+impl RetainedCapture {
+    fn new(
+        context: &GpuContext,
+        scene: &RenderScene,
+        settings: DirectionalShadowSettings,
+        size: [u32; 2],
+    ) -> Self {
+        let scheduler = FrameRenderer::hdr(
             context,
-            view,
-            &target.color_attachment(),
-            &target.depth_attachment(),
+            size,
+            OffscreenTarget::COLOR_FORMAT,
+            1,
+            post::ToneMap::Clamp,
+            scene.effects(),
         )
         .unwrap();
-    target.read_rgba8(context).unwrap().pixels
+        let scene = ShadowedScene::new(
+            context,
+            PreparedScene::new(scene).unwrap(),
+            settings,
+            ShadowedTarget::new(OffscreenTarget::SCENE_FORMAT, 1),
+        )
+        .unwrap();
+        Self { scene, scheduler }
+    }
+
+    fn capture(
+        &mut self,
+        context: &GpuContext,
+        view: &gpu::SceneView,
+        target: &mut OffscreenTarget,
+    ) -> Vec<u8> {
+        let prepared = context
+            .submission()
+            .prepare(context.device(), |encoder, _| {
+                let color = post::AttachmentView::new(
+                    post::ResourceRef::new("scene color"),
+                    self.scheduler.targets().scene().texture(),
+                )?;
+                let depth = post::AttachmentView::new(
+                    post::ResourceRef::new("scene depth"),
+                    self.scheduler.targets().depth().texture(),
+                )?;
+                self.scene.encode_with(
+                    context,
+                    view,
+                    ColorDepth {
+                        color: &color,
+                        depth: &depth,
+                    },
+                    encoder,
+                    &mut self.scheduler,
+                )?;
+                self.scheduler.encode_output(encoder, target.color_view())?;
+                target.encode_readback(encoder)?;
+                Ok::<_, ShadowError>(())
+            })
+            .unwrap();
+        target
+            .read_encoded(context, prepared.submit().unwrap())
+            .unwrap()
+            .pixels
+    }
 }
 
 fn shadow_receiver_counts(view: &gpu::SceneView, shadowed: &[u8], unshadowed: &[u8]) -> [usize; 2] {

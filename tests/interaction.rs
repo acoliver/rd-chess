@@ -349,7 +349,7 @@ fn square_at(point: glam::Vec3) -> Option<Square> {
         .and_then(|(file, rank)| Square::new(file, rank).ok())
 }
 fn ring_squares(driver: &BoardDriver) -> Vec<Square> {
-    use worldrunner::ui::plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive};
+    use worldrunner::ui::annotations::{AnnotationPoint, AnnotationPrimitive};
     driver
         .board_annotations()
         .iter()
@@ -363,7 +363,7 @@ fn ring_squares(driver: &BoardDriver) -> Vec<Square> {
         .collect()
 }
 fn outlined_squares(driver: &BoardDriver) -> Vec<Square> {
-    use worldrunner::ui::plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive};
+    use worldrunner::ui::annotations::{AnnotationPoint, AnnotationPrimitive};
     let lines: Vec<_> = driver
         .board_annotations()
         .iter()

@@ -12,7 +12,7 @@ use worldrunner::{
         gpu::{SceneView, Viewport},
         viewer::{KeyCode, LogicalKey, MouseButton, RetainedInput},
     },
-    ui::plan::ui::annotations::{AnnotationPoint, AnnotationPrimitive},
+    ui::annotations::{AnnotationPoint, AnnotationPrimitive},
 };
 
 fn fixture() -> BoardDriver {
