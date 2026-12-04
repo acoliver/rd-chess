@@ -4,7 +4,7 @@ use crate::retained::ui_plan::{
     annotations::{Annotation, extract_annotations},
 };
 use std::{collections::BTreeMap, sync::Arc};
-use worldrunner::scene::gpu::SceneView;
+use worldrunner::{scene::gpu::SceneView, ui::presentation::UiLayers};
 
 impl GameUi {
     #[cfg(all(target_os = "android", debug_assertions))]
@@ -52,7 +52,7 @@ impl GameUi {
             return Ok(None);
         }
         let overlay =
-            UiOverlay::from_presentation(&presentation, &BTreeMap::new(), &Default::default())
+            UiOverlay::from_presentation(&presentation, &BTreeMap::new(), &UiLayers::default())
                 .map_err(|e| e.to_string())?;
         self.presentation = Some(presentation);
         Ok(Some(Arc::new(overlay)))

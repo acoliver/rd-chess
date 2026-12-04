@@ -7,8 +7,8 @@ use worldrunner::{
     },
     ui::{
         Canvas, CanvasMode, CanvasRenderer, FontBook, FontId, HorizontalAlign, RectTransform,
-        TextRun, UiAlign, UiAxis, UiControl, UiGeometry, UiLayoutGroup, UiLimits, UiRouter,
-        UiStyle, UiVertex, VerticalAlign,
+        TextRun, UiAlign, UiAxis, UiControl, UiExtraUv, UiGeometry, UiLayoutGroup, UiLimits,
+        UiRouter, UiStyle, UiVertex, VerticalAlign,
     },
 };
 
@@ -192,7 +192,7 @@ fn panel_geometry(size: Vec2, pivot: Vec2) -> Result<Arc<UiGeometry>, WorldError
         position,
         uv,
         color: PANEL_COLOR,
-        extra_uv: Default::default(),
+        extra_uv: UiExtraUv::default(),
     });
     Ok(Arc::new(UiGeometry::new(
         vertices.to_vec(),

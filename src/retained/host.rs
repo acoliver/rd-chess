@@ -5,9 +5,9 @@ use worldrunner::scene::{
     gpu::offscreen::RgbaImage,
     plan::RenderScene,
     viewer::{
-        ActivityReason, CapturePoolPolicy, FrameProfile, OrbitLimits, PresentMode,
+        ActivityReason, CapturePoolPolicy, FrameProfile, GameRendering, OrbitLimits, PresentMode,
         PresentationBudgetPolicy, PresentationCadence, RenderClock, RetainedCaptureOutcome,
-        ViewerError, ViewerOptions, WindowSizeUnit, WindowlessRetained,
+        ViewerError, ViewerOptions, WindowMode, WindowSizeUnit, WindowlessRetained,
     },
 };
 
@@ -44,9 +44,9 @@ pub fn viewer_options(scene: &RenderScene, preset: CameraPreset, size: [u32; 2])
         adapter_callback: None,
         cadence: PresentationCadence::default(),
         ssr: None,
-        window_mode: Default::default(),
+        window_mode: WindowMode::default(),
         texture_tiers: None,
-        game: Default::default(),
+        game: GameRendering::default(),
     }
 }
 
