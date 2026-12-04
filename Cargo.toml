@@ -52,7 +52,7 @@ pollster.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-worldrunner = { git = "https://github.com/acoliver/real-disunity.git", rev = "37725a914fb5810fe6845a31e4277c08aa791aa5", default-features = false, features = ["scene"] }
+worldrunner = { git = "https://github.com/acoliver/real-disunity.git", rev = "664a4627d591533c63714b8fd3d74b38648e4f67", default-features = false, features = ["scene"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"], optional = true }
