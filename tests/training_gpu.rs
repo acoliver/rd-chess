@@ -223,8 +223,9 @@ fn arrow_pixels(image: &RgbaImage, [from, to]: [[f64; 2]; 2]) -> (usize, usize) 
         })
 }
 fn authored_cyan(pixel: &[u8]) -> bool {
-    // Linear authored RGBA [0, .7, .8, 1] in the sRGB capture attachment.
-    pixel[0] <= 1 && pixel[1].abs_diff(218) <= 1 && pixel[2].abs_diff(231) <= 1 && pixel[3] == 255
+    // The overlay decodes authored sRGB tints for blending. The sRGB capture
+    // encodes the opaque interior back to [0, .7, .8, 1].
+    pixel[0] <= 1 && pixel[1].abs_diff(178) <= 1 && pixel[2].abs_diff(204) <= 1 && pixel[3] == 255
 }
 fn cyan_near(image: &RgbaImage, centre: [f64; 2]) -> usize {
     image
