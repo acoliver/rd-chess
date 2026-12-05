@@ -82,6 +82,7 @@
           "Cargo.lock",
           "Cargo.toml",
           "README.md",
+          "android/",
           "assets/",
           "docs/",
           "engine-revision",
