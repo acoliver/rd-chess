@@ -10,7 +10,11 @@ impl BoardDriver {
                 self.menus.parent = self.screen();
                 self.transition(Screen::Slots)?;
             }
-            MenuAction::Settings => self.transition(Screen::Settings)?,
+            MenuAction::Settings => {
+                self.menus.settings_parent = self.screen();
+                self.transition(Screen::Settings)?;
+            }
+            MenuAction::Appearance => self.transition(Screen::Appearance)?,
             MenuAction::Save(slot) => self.open_save_label(slot, false)?,
             MenuAction::Rename(slot) => self.open_save_label(slot, true)?,
             MenuAction::Load(slot) => {
@@ -20,7 +24,9 @@ impl BoardDriver {
             | MenuAction::Level(_)
             | MenuAction::Markers(_)
             | MenuAction::Overhead(_)
-            | MenuAction::Sound(_) => {
+            | MenuAction::Sound(_)
+            | MenuAction::BoardStyle(_)
+            | MenuAction::PieceStyle(_) => {
                 let mut settings = self.preferences;
                 match action {
                     MenuAction::Side(side) => settings.side = side,
@@ -28,6 +34,8 @@ impl BoardDriver {
                     MenuAction::Markers(markers) => settings.markers = markers,
                     MenuAction::Overhead(overhead) => settings.overhead = overhead,
                     MenuAction::Sound(sound) => settings.sound = sound,
+                    MenuAction::BoardStyle(style) => settings.appearance.board = style,
+                    MenuAction::PieceStyle(style) => settings.appearance.pieces = style,
                     _ => unreachable!(),
                 }
                 let _ = self.set_settings(settings);

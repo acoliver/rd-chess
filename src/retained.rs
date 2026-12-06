@@ -4,10 +4,14 @@ mod accessibility;
 #[cfg(test)]
 mod accessibility_tests;
 mod announcements;
+#[cfg(test)]
+mod appearance_tests;
 mod decisions;
 mod orientation;
 use crate::{
-    Position, SceneBuildError, render_scene,
+    Position, SceneBuildError,
+    appearance::Appearance,
+    render_scene, render_scene_with_appearance,
     rules::{ChessState, MoveError},
 };
 use std::collections::BTreeMap;
@@ -29,6 +33,7 @@ pub struct RetainedBoard {
     announcement: Option<String>,
     seed: u64,
     scene: RenderScene,
+    appearance: Appearance,
     identities: BTreeMap<String, PieceObjects>,
     initial_identities: BTreeMap<String, PieceObjects>,
     objects: BTreeMap<ObjectId, SceneObject>,
@@ -72,6 +77,7 @@ impl RetainedBoard {
             game,
             seed,
             scene,
+            appearance: Appearance::default(),
             initial_identities: identities.clone(),
             identities,
             objects,
@@ -82,6 +88,18 @@ impl RetainedBoard {
     pub fn scene(&self) -> &RenderScene {
         &self.scene
     }
+    fn set_appearance(
+        &mut self,
+        appearance: Appearance,
+    ) -> Result<Vec<SceneObjectEdit>, SceneBuildError> {
+        if appearance == self.appearance {
+            return Ok(Vec::new());
+        }
+        self.scene = render_scene_with_appearance(&self.position(), appearance)?;
+        self.appearance = appearance;
+        Ok(self.synchronize())
+    }
+
     pub fn position(&self) -> Position {
         self.game.to_position(self.seed)
     }
@@ -169,7 +187,11 @@ impl RetainedBoard {
             let ids = self.identities[&piece.id];
             for (id, object) in [ids.body, ids.eye]
                 .into_iter()
-                .zip(crate::scene::piece_objects(piece, true))
+                .zip(crate::scene::piece_objects(
+                    piece,
+                    true,
+                    self.appearance.pieces,
+                ))
             {
                 next.insert(id, object);
             }

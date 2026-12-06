@@ -1,3 +1,4 @@
+use crate::appearance::{Appearance, AppearanceStyle};
 use worldrunner::world::worldrunner_save::{SettingValue, Settings};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -7,6 +8,7 @@ pub struct GameSettings {
     pub markers: bool,
     pub overhead: bool,
     pub sound: bool,
+    pub appearance: Appearance,
 }
 impl Default for GameSettings {
     fn default() -> Self {
@@ -16,6 +18,7 @@ impl Default for GameSettings {
             markers: true,
             overhead: false,
             sound: true,
+            appearance: Appearance::default(),
         }
     }
 }
@@ -36,6 +39,14 @@ impl GameSettings {
             ),
             ("markers".into(), SettingValue::Bool(self.markers)),
             ("sound".into(), SettingValue::Bool(self.sound)),
+            (
+                "board".into(),
+                SettingValue::String(self.appearance.board.id().into()),
+            ),
+            (
+                "pieces".into(),
+                SettingValue::String(self.appearance.pieces.id().into()),
+            ),
             (
                 "camera".into(),
                 SettingValue::String(if self.overhead { "overhead" } else { "hero" }.into()),
@@ -64,9 +75,16 @@ impl GameSettings {
             Some(SettingValue::Bool(sound)) => *sound,
             Some(_) => return Err(invalid()),
         };
-        if values.len() != 5 + usize::from(values.contains_key("sound"))
-            || !["hero", "overhead"].contains(&camera.as_str())
-        {
+        let style = |key| match values.get(key) {
+            None => Ok(AppearanceStyle::default()),
+            Some(SettingValue::String(id)) => id.parse().map_err(|_| invalid()),
+            Some(_) => Err(invalid()),
+        };
+        let optional_keys = ["sound", "board", "pieces"]
+            .into_iter()
+            .filter(|key| values.contains_key(*key))
+            .count();
+        if values.len() != 5 + optional_keys || !["hero", "overhead"].contains(&camera.as_str()) {
             return Err(invalid());
         }
         let settings = Self {
@@ -75,6 +93,10 @@ impl GameSettings {
             markers: *markers,
             overhead: camera == "overhead",
             sound,
+            appearance: Appearance {
+                board: style("board")?,
+                pieces: style("pieces")?,
+            },
         };
         settings.validate()?;
         Ok(settings)
@@ -89,6 +111,10 @@ mod tests {
     fn sound_setting_round_trips_and_old_five_key_document_defaults_on() {
         let settings = GameSettings {
             sound: false,
+            appearance: Appearance {
+                board: crate::appearance::AppearanceStyle::Walnut,
+                pieces: crate::appearance::AppearanceStyle::Porcelain,
+            },
             ..GameSettings::default()
         };
         assert_eq!(GameSettings::decode(&settings.encode()).unwrap(), settings);
@@ -108,6 +134,7 @@ mod tests {
                 markers: false,
                 overhead: true,
                 sound: true,
+                appearance: Appearance::default(),
             }
         );
     }

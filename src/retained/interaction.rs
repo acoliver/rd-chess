@@ -137,6 +137,7 @@ Storage error: {error}"
             super::Screen::Title
                 | super::Screen::ComputerSetup
                 | super::Screen::Settings
+                | super::Screen::Appearance
                 | super::Screen::Lessons
                 | super::Screen::Puzzles
         ) {

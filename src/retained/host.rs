@@ -13,7 +13,7 @@ use worldrunner::scene::{
 
 pub fn viewer_options(scene: &RenderScene, preset: CameraPreset, size: [u32; 2]) -> ViewerOptions {
     ViewerOptions {
-        title: "Chess3D Nocturne / Ivory".into(),
+        title: "Chess3D".into(),
         size,
         pose: preset.pose(),
         camera: *scene

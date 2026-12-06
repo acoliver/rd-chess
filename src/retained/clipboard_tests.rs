@@ -1,4 +1,4 @@
-use super::editing_tests::{click, fixture, key};
+use super::editing_tests::{click, control_center, fixture, key, named_control};
 use super::{Screen, menus::MenuAction};
 use worldrunner::ui::{Clipboard, ClipboardError, MemoryClipboard};
 
@@ -44,7 +44,9 @@ fn game_menu_copy_writes_the_existing_export_exactly() {
     let path = driver.export_pgn().unwrap();
     let expected = std::fs::read_to_string(path).unwrap();
     key(&mut driver, "escape");
-    click(&mut driver, [400., 496.]);
+    let update = driver.semantic_update().unwrap().unwrap();
+    let copy = named_control(&update, "Copy PGN");
+    click(&mut driver, control_center(copy.bounds));
     let mut clipboard = MemoryClipboard::default();
     driver.flush_clipboard(&mut clipboard).unwrap();
     assert_eq!(clipboard.read_text().unwrap(), expected);

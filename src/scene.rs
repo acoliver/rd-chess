@@ -2,28 +2,39 @@ use super::{
     Mesh, PieceKind, Position, SceneBuildError, Side, board_albedo, board_mesh, marble_albedo,
     piece_meshes,
 };
+use crate::appearance::{Appearance, AppearanceStyle};
 use crate::geometry::{
     board_frame_mesh, board_inlay_mesh, knight_eye_mesh, stretch_detail, studio_floor_mesh,
 };
+use crate::theme_decode;
 
 /// Converts the game's authored indexed assets and current position into the
 /// renderer's validated scene contract. No renderer-internal crate is exposed.
 pub fn render_scene(
     position: &Position,
 ) -> Result<worldrunner::scene::plan::RenderScene, SceneBuildError> {
-    build_render_scene(position, true)
+    render_scene_with_appearance(position, Appearance::default())
+}
+
+/// Builds a playable scene with independent board and piece styles.
+pub fn render_scene_with_appearance(
+    position: &Position,
+    appearance: Appearance,
+) -> Result<worldrunner::scene::plan::RenderScene, SceneBuildError> {
+    build_render_scene(position, true, appearance)
 }
 
 /// Builds a board-free six-archetype display for asset inspection captures.
 pub fn piece_lineup_scene(
     position: &Position,
 ) -> Result<worldrunner::scene::plan::RenderScene, SceneBuildError> {
-    build_render_scene(position, false)
+    build_render_scene(position, false, Appearance::default())
 }
 
 fn build_render_scene(
     position: &Position,
     include_board: bool,
+    appearance: Appearance,
 ) -> Result<worldrunner::scene::plan::RenderScene, SceneBuildError> {
     use worldrunner::scene::plan::{
         MaterialHandle, MeshHandle, RenderScene, SceneAlphaMode, SceneAmbient, SceneAntiAlias,
@@ -35,14 +46,18 @@ fn build_render_scene(
     let mut meshes = Vec::new();
     meshes.push(scene_mesh(&board_mesh()));
     meshes.push(scene_mesh(&studio_floor_mesh()));
-    for mesh in piece_meshes() {
-        meshes.push(scene_mesh(&mesh));
+    if let Some(pieces) = appearance.pieces.piece_meshes() {
+        for bytes in pieces {
+            meshes.push(scene_mesh(&theme_decode::mesh(bytes)?));
+        }
+    } else {
+        meshes.extend(piece_meshes().iter().map(scene_mesh));
     }
     meshes.push(scene_mesh(&board_frame_mesh()));
     meshes.push(scene_mesh(&stretch_detail(knight_eye_mesh())));
     meshes.push(scene_mesh(&board_inlay_mesh()));
     meshes.push(scene_mesh(&crate::marker_mesh::marker_mesh()));
-    let textures = [
+    let mut textures = [
         texture(512, 512, board_albedo(position.seed, 512)),
         texture(
             256,
@@ -67,6 +82,22 @@ fn build_render_scene(
         ),
         texture(1, 1, vec![174, 139, 78, 255]),
     ];
+    for (slot, bytes) in [
+        (0, appearance.board.board_atlas()),
+        (1, appearance.pieces.light_texture()),
+        (2, appearance.pieces.dark_texture()),
+        (5, appearance.board.frame()),
+    ] {
+        if let Some(bytes) = bytes {
+            let (width, height, pixels) = theme_decode::rgba(bytes)?;
+            textures[slot] = texture(width, height, pixels);
+        }
+    }
+    let theme_roughness = |style| match style {
+        AppearanceStyle::Classic => 230_000,
+        AppearanceStyle::Walnut => 470_000,
+        AppearanceStyle::Porcelain => 190_000,
+    };
     let materials = [0u32, 1, 2, 3, 4, 5, 6]
         .into_iter()
         .map(|i| {
@@ -77,10 +108,11 @@ fn build_render_scene(
                 ambient_occlusion: None,
                 self_illumination: None,
                 roughness_micro: match i {
-                    6 => 260_000,
+                    0 | 5 => theme_roughness(appearance.board),
+                    1 | 2 => theme_roughness(appearance.pieces),
                     3 => 620_000,
                     4 => 300_000,
-                    _ => 230_000,
+                    _ => 260_000,
                 },
                 metalness_micro: if i == 6 { 1_000_000 } else { 0 },
                 alpha_mode: SceneAlphaMode::Opaque,
@@ -112,7 +144,7 @@ fn build_render_scene(
         }
     }
     for piece in &position.pieces {
-        objects.extend(piece_objects(piece, include_board));
+        objects.extend(piece_objects(piece, include_board, appearance.pieces));
     }
     let camera = crate::presentation::scene_camera();
     let effects = SceneEffects::new(SceneEffectsParts {
@@ -158,6 +190,7 @@ fn build_render_scene(
 pub(crate) fn piece_objects(
     piece: &crate::Piece,
     include_board: bool,
+    style: AppearanceStyle,
 ) -> Vec<worldrunner::scene::plan::SceneObject> {
     use worldrunner::scene::plan::{MaterialHandle, MeshHandle, SceneObject};
     let kind = match piece.kind {
@@ -179,7 +212,7 @@ pub(crate) fn piece_objects(
         MeshHandle::from_raw(kind),
         MaterialHandle::from_raw(mat),
     )];
-    if piece.kind == PieceKind::Knight {
+    if piece.kind == PieceKind::Knight && style == AppearanceStyle::Classic {
         objects.push(SceneObject::new(
             transform,
             MeshHandle::from_raw(9),

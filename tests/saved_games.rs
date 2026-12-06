@@ -161,6 +161,7 @@ fn settings_persist_and_unwritable_storage_does_not_stop_play() {
         markers: false,
         overhead: true,
         sound: true,
+        ..GameSettings::default()
     };
     first.set_settings(settings).unwrap();
     assert_eq!(driver(root.path()).settings(), settings);

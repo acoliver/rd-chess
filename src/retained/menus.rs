@@ -1,5 +1,5 @@
 use super::{BoardDriver, ComputerGame};
-use crate::{Side, rules::GameStatus};
+use crate::{Side, appearance::AppearanceStyle, rules::GameStatus};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Screen {
@@ -12,6 +12,7 @@ pub enum Screen {
     Slots,
     SaveLabel,
     Settings,
+    Appearance,
     ReviewGames,
     Review,
     PgnImport,
@@ -61,6 +62,9 @@ pub(super) enum MenuAction {
     Continue,
     Slots,
     Settings,
+    Appearance,
+    BoardStyle(AppearanceStyle),
+    PieceStyle(AppearanceStyle),
     Save(u8),
     Rename(u8),
     Load(u8),
@@ -122,6 +126,7 @@ pub(super) struct Menus {
     pub side: usize,
     pub level: u8,
     pub parent: Screen,
+    pub settings_parent: Screen,
 }
 
 impl Default for Menus {
@@ -133,6 +138,7 @@ impl Default for Menus {
             side: 0,
             level: 1,
             parent: Screen::Title,
+            settings_parent: Screen::Title,
         }
     }
 }
@@ -296,6 +302,12 @@ impl BoardDriver {
             }
             MenuAction::Back if self.screen() == Screen::Slots => {
                 self.transition(self.menus.parent)?;
+            }
+            MenuAction::Back if self.screen() == Screen::Appearance => {
+                self.transition(Screen::Settings)?;
+            }
+            MenuAction::Back if self.screen() == Screen::Settings => {
+                self.transition(self.menus.settings_parent)?;
             }
             MenuAction::Back | MenuAction::Title => self.show_title()?,
             MenuAction::Resume => self.transition(Screen::Play)?,

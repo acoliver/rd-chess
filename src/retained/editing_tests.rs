@@ -75,6 +75,22 @@ pub(super) fn click(driver: &mut BoardDriver, point: [f64; 2]) {
         );
     }
 }
+pub(super) fn control_center(bounds: [f64; 4]) -> [f64; 2] {
+    let [left, top, right, bottom] = bounds;
+    [left.midpoint(right), top.midpoint(bottom)]
+}
+pub(super) fn named_control(
+    update: &worldrunner::ui::UiSemanticUpdate,
+    label: &str,
+) -> worldrunner::ui::UiSemanticNode {
+    update
+        .changed
+        .iter()
+        .find(|node| node.label == label && !node.disabled)
+        .unwrap_or_else(|| panic!("missing enabled control: {label}"))
+        .clone()
+}
+
 fn replace(driver: &mut BoardDriver, text: &str) {
     key(driver, "home");
     held(driver, "shift", true);
