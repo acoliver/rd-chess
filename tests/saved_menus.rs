@@ -86,6 +86,7 @@ fn native_settings_choices_persist_and_set_new_computer_defaults() {
         markers: false,
         overhead: true,
         sound: true,
+        ..GameSettings::default()
     };
     assert_eq!(driver.settings(), settings);
     assert_eq!(driver.camera_pose().unwrap(), CameraPreset::Overhead.pose());

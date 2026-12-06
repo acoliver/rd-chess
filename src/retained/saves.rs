@@ -9,11 +9,14 @@ impl BoardDriver {
     pub fn open_store(&mut self, root: PathBuf) {
         let mut storage = Storage::open(root);
         match storage.settings() {
-            Ok(settings) => {
-                self.preferences = settings;
-                self.menus.level = settings.level;
-                self.menus.side = settings.side;
-            }
+            Ok(settings) => match self.apply_appearance(settings.appearance) {
+                Ok(()) => {
+                    self.preferences = settings;
+                    self.menus.level = settings.level;
+                    self.menus.side = settings.side;
+                }
+                Err(error) => storage.error = Some(error),
+            },
             Err(error) => storage.error = Some(error),
         }
         storage.refresh();
@@ -36,10 +39,14 @@ impl BoardDriver {
     }
     pub fn set_settings(&mut self, settings: GameSettings) -> Result<(), String> {
         settings.validate()?;
+        self.apply_appearance(settings.appearance)?;
+        let camera_changed = self.preferences.overhead != settings.overhead;
         self.preferences = settings;
         self.menus.level = settings.level;
         self.menus.side = settings.side;
-        self.apply_camera_setting()?;
+        if camera_changed {
+            self.apply_camera_setting()?;
+        }
         let result = self
             .storage
             .as_ref()
@@ -47,6 +54,29 @@ impl BoardDriver {
             .and_then(|s| s.save_settings(settings));
         self.storage_result(result)
     }
+    fn apply_appearance(
+        &mut self,
+        appearance: crate::appearance::Appearance,
+    ) -> Result<(), String> {
+        let Some(board) = &mut self.board else {
+            return Ok(());
+        };
+        if board.appearance == appearance {
+            return Ok(());
+        }
+        let edits = board
+            .set_appearance(appearance)
+            .map_err(|e| e.to_string())?;
+        self.resources = Some(RetainedUpdate::Resources {
+            resources: board.scene().resources().clone(),
+            meshes: board.scene().geometry().meshes().to_vec(),
+        });
+        if !edits.is_empty() {
+            self.pending.borrow_mut().push_back(edits);
+        }
+        Ok(())
+    }
+
     pub(super) fn apply_camera_setting(&mut self) -> Result<(), String> {
         if self.camera.is_some() {
             let board = self.board.as_ref().expect("game settings require a board");
@@ -158,6 +188,9 @@ impl BoardDriver {
             crate::rules::ChessState::from_fen(&payload.initial_fen).map_err(|e| e.to_string())?;
         let mut board = RetainedBoard::new(initial, payload.seed).map_err(|e| e.to_string())?;
         board.game = game;
+        board
+            .set_appearance(self.preferences.appearance)
+            .map_err(|e| e.to_string())?;
         board.synchronize();
         self.computer_changed();
         self.computer = None;

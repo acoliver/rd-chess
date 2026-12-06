@@ -262,8 +262,11 @@ pub enum SceneBuildError {
     Position(#[from] PositionError),
     #[error(transparent)]
     Scene(#[from] worldrunner::scene::plan::SceneValidationError),
+    #[error(transparent)]
+    Theme(#[from] theme_decode::ThemeAssetError),
 }
 
+pub mod appearance;
 mod geometry;
 mod marker_mesh;
 mod presentation;
@@ -275,9 +278,10 @@ mod scene;
 pub mod search;
 pub mod teaching;
 mod textures;
+mod theme_decode;
 pub use geometry::{Mesh, board_mesh, piece_meshes};
 pub use presentation::{CameraPreset, shadow_settings};
-pub use scene::{piece_lineup_scene, render_scene};
+pub use scene::{piece_lineup_scene, render_scene, render_scene_with_appearance};
 pub use textures::{board_albedo, marble_albedo};
 
 #[cfg(test)]

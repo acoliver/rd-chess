@@ -6,11 +6,7 @@ impl BoardDriver {
         let screen = match self.screen() {
             Screen::Play => Screen::InGameMenu,
             Screen::InGameMenu => Screen::Play,
-            Screen::ComputerSetup
-            | Screen::Settings
-            | Screen::ReviewGames
-            | Screen::Lessons
-            | Screen::Puzzles => {
+            Screen::ComputerSetup | Screen::ReviewGames | Screen::Lessons | Screen::Puzzles => {
                 self.show_title()?;
                 return Ok(true);
             }
@@ -18,6 +14,8 @@ impl BoardDriver {
                 self.training_action(super::menus::MenuAction::StudyExit)?;
                 return Ok(true);
             }
+            Screen::Settings => self.menus.settings_parent,
+            Screen::Appearance => Screen::Settings,
             Screen::Slots => self.menus.parent,
             Screen::Review => self.review.as_ref().expect("session").parent,
             screen => screen,

@@ -1,4 +1,5 @@
 use super::{GameUi, MenuAction, Screen, UiState};
+use crate::appearance::AppearanceStyle;
 use worldrunner::{
     simulation::{ComponentDesc, ObjectHandle, WorldError},
     ui::UiAxis,
@@ -34,11 +35,19 @@ impl GameUi {
                 ("Export PGN", MenuAction::ExportPgn),
             ],
         )?;
-        self.choice_row(pause, -196., &[("Copy PGN", MenuAction::CopyPgn)])?;
+        self.choice_row(
+            pause,
+            -196.,
+            &[
+                ("Copy PGN", MenuAction::CopyPgn),
+                ("Settings", MenuAction::Settings),
+            ],
+        )?;
         self.choice_row(pause, 200., &[("Offer draw", MenuAction::OfferDraw)])?;
         self.slots_page()?;
         self.label_page()?;
-        self.settings_page()
+        self.settings_page()?;
+        self.appearance_page()
     }
     fn choice_row(
         &mut self,
@@ -129,7 +138,32 @@ impl GameUi {
                 ("Off", MenuAction::Sound(false)),
             ],
         )?;
-        self.choice_row(panel, -258., &[("Back", MenuAction::Back)])
+        self.settings_navigation(panel)
+    }
+    fn settings_navigation(&mut self, panel: ObjectHandle) -> Result<(), WorldError> {
+        self.choice_row(
+            panel,
+            -258.,
+            &[
+                ("Appearance", MenuAction::Appearance),
+                ("Back", MenuAction::Back),
+            ],
+        )
+    }
+    fn appearance_page(&mut self) -> Result<(), WorldError> {
+        let panel = self.native.panel([620., 330.])?;
+        self.pages.push((Screen::Appearance, panel));
+        self.native
+            .text(panel, "Appearance", [580., 40.], [0., 137.])?;
+        self.native.text(panel, "Board", [580., 28.], [0., 89.])?;
+        let board =
+            AppearanceStyle::ALL.map(|style| (style.player_label(), MenuAction::BoardStyle(style)));
+        self.choice_row(panel, 51., &board)?;
+        self.native.text(panel, "Pieces", [580., 28.], [0., 7.])?;
+        let pieces =
+            AppearanceStyle::ALL.map(|style| (style.player_label(), MenuAction::PieceStyle(style)));
+        self.choice_row(panel, -31., &pieces)?;
+        self.choice_row(panel, -124., &[("Back", MenuAction::Back)])
     }
     pub(super) fn sync_storage_controls(&mut self, state: &UiState) -> Result<(), WorldError> {
         let rows: Vec<_> = self
@@ -159,9 +193,45 @@ impl GameUi {
                         &format!("{verb} {slot}\n{}", state.labels[usize::from(slot - 1)]),
                     )?;
                 }
+                MenuAction::BoardStyle(style) => self.sync_style_control(
+                    object,
+                    "Board",
+                    style,
+                    state.settings.appearance.board,
+                )?,
+                MenuAction::PieceStyle(style) => self.sync_style_control(
+                    object,
+                    "Pieces",
+                    style,
+                    state.settings.appearance.pieces,
+                )?,
                 _ => (),
             }
         }
+        self.sync_settings_summaries(state)
+    }
+    fn sync_style_control(
+        &mut self,
+        object: ObjectHandle,
+        part: &str,
+        style: AppearanceStyle,
+        current: AppearanceStyle,
+    ) -> Result<(), WorldError> {
+        let label = style.player_label();
+        let selection = if style == current {
+            self.replace_text(object, &format!("[ {label} ]"))?;
+            ", selected"
+        } else {
+            self.replace_text(object, label)?;
+            ""
+        };
+        self.native.router.semantics.insert(
+            object,
+            worldrunner::ui::UiSemantics::label(format!("{part}: {label}{selection}")),
+        );
+        Ok(())
+    }
+    fn sync_settings_summaries(&mut self, state: &UiState) -> Result<(), WorldError> {
         if let Some(object) = self.settings_summary {
             let settings = state.settings;
             self.replace_text(

@@ -488,30 +488,25 @@ fn key(driver: &mut BoardDriver, name: &str) {
 
 #[test]
 fn hint_menu_accepts_pointer_and_keyboard_activation() {
-    use worldrunner::scene::viewer::{MouseButton, RetainedInput};
+    use super::editing_tests::{click, control_center, named_control};
     for keyboard in [false, true] {
         let (mut driver, mut host) = setup(CAPTURE);
         key(&mut driver, "escape");
+        let update = driver.semantic_update().unwrap().unwrap();
+        let hint = named_control(&update, "Hint");
         if keyboard {
-            key(&mut driver, "end");
-            for _ in 0..5 {
+            let mut focus = update.focus;
+            for _ in 0..update.changed.len() {
+                if focus == hint.id {
+                    break;
+                }
                 key(&mut driver, "tab");
+                focus = driver.semantic_update().unwrap().unwrap().focus;
             }
+            assert_eq!(focus, hint.id, "Tab did not reach Hint");
             key(&mut driver, "enter");
         } else {
-            for input in [
-                RetainedInput::PointerMoved([190., 536.]),
-                RetainedInput::Button {
-                    button: MouseButton::Left,
-                    pressed: true,
-                },
-                RetainedInput::Button {
-                    button: MouseButton::Left,
-                    pressed: false,
-                },
-            ] {
-                driver.handle_input(&input, None, None).unwrap();
-            }
+            click(&mut driver, control_center(hint.bounds));
         }
         assert_eq!(driver.screen(), Screen::Play);
         assert_eq!(driver.status_text(), "Analysing a hint.");
